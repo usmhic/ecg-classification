@@ -4,10 +4,8 @@ A small machine-learning project. It compares four basic models for classifying 
 
 ## Files
 
-- `ECG_Heartbeat_Classification.ipynb` - data preparation, beat extraction, 8 features, model training and comparison.
-- `Presentation.pptx` - editable 9-slide presentation.
-- `Presentation.pdf` - final presentation as a PDF.
-- `Presentation_Preview.png` - overview of the slides.
+- `notebook.ipynb` - data preparation, beat extraction, 8 features, model training and comparison.
+- `presentation.pdf` - final presentation as a PDF.
 - `requirements.txt` - Python packages.
 
 ## Run the notebook
@@ -28,8 +26,6 @@ pip install -r requirements.txt
 4. Calculate 8 features: mean, standard deviation, minimum, maximum, range, RMS, RR-before and RR-after.
 5. Compare Logistic Regression, K-Nearest Neighbors, Decision Tree and Naive Bayes.
 6. Evaluate with accuracy, balanced accuracy, precision, recall and F1-score. Abnormal-class F1 is the main comparison metric.
-
-The notebook includes short, typeset equations for the features, four models, scaling and evaluation metrics. Re-run the notebook before submission and use the same final results in the presentation.
 
 ## Sources
 
