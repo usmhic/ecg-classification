@@ -3,7 +3,10 @@ __pycache__/
 .ipynb_checkpoints/
 .venv/
 venv/
+
+# Downloaded recordings and cached beats/predictions (rebuilt by run.py)
 data/
-outputs/
+
+# Files the v0 notebook writes when it is run
 mitdb_data/
-*.csv
+outputs/
