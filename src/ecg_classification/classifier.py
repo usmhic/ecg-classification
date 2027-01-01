@@ -24,12 +24,13 @@ from .labels import CLASSES, DESCRIPTIONS, TASKS
 from .models import fit, make_model
 from .preprocessing import preprocess
 
-# Default configuration per goal: the best feature set and model by record-grouped
-# 5-fold cross-validation on MIT-BIH DS1 in results/tables/models.csv (selection
-# never looks at DS2). They are untuned defaults.
+# Default configuration per goal: the best validation score in the study (mean of
+# record-grouped CV on MIT-BIH DS1 and tests on INCART and SVDB; see
+# study.experiments.validation_scores and results/tables/external.csv). Selection
+# never looks at DS2. These are untuned; the `tuning` stage may change them.
 DEFAULTS = {
     "aami4": {"model": "Gradient Boosting", "feature_set": "rr+wavelet"},
-    "binary": {"model": "Gradient Boosting", "feature_set": "rr+morphology"},
+    "binary": {"model": "Logistic Regression", "feature_set": "rr"},
 }
 
 

@@ -39,15 +39,17 @@ print(result)                                # beats per class and mean heart ra
 result.to_csv("beats.csv")                   # time, RR interval and class of every beat
 ```
 
-`predict` prints, for example:
+`predict` prints the count and share of each class, for example for MIT-BIH record 233, a patient never seen in training:
 
 ```
-2274 beats, mean heart rate 76 bpm
-  N           2101   92.4%  normal or bundle-branch block
-  S             12    0.5%  supraventricular ectopic
-  V            157    6.9%  ventricular ectopic
-  F              4    0.2%  fusion
+3075 beats, mean heart rate 102 bpm
+  N           1047   34.0%  normal or bundle-branch block
+  S              1    0.0%  supraventricular ectopic
+  V            846   27.5%  ventricular ectopic
+  F           1181   38.4%  fusion
 ```
+
+The cardiologists' annotations for that record are 2,230 N, 831 V, 11 F and 7 S: the V beats are found, but many normal beats are called fusion. Results on unseen patients vary a lot from one patient to the next (see below).
 
 ## Layout
 
@@ -88,7 +90,7 @@ Downloads go to `data/raw/`, extracted beats and predictions to `data/cache/`; b
 
 ## Results so far
 
-Committed tables: `datasets`, `models` and `detection`. The other stages have not been run yet, so the report leaves them out.
+Committed tables: `datasets`, `models`, `external` and `detection`. The stages `tuning`, `protocols`, `sources` and `final` have not been run yet, so the report leaves them out.
 
 | Pan-Tompkins detection (150 ms window) | Records | Sensitivity | +P |
 |---|---|---|---|
@@ -96,7 +98,14 @@ Committed tables: `datasets`, `models` and `detection`. The other stages have no
 | St Petersburg INCART (lead II) | 75 | 98.47% | 98.94% |
 | MIT-BIH Supraventricular | 78 | 99.91% | 99.31% |
 
-On DS2 (21 patients never seen in training), the default 4-class classifier reaches macro F1 0.457 with detected beats and 0.454 with annotated beats: the detector costs nothing measurable. See [results/REPORT.md](results/REPORT.md).
+Default classifiers on DS2 (21 patients never seen in training), chosen by the validation score (cross-validation on DS1 plus the INCART and SVDB databases, never DS2):
+
+| Goal | Default | Beats from the detector | Beats from the annotations |
+|---|---|---|---|
+| Binary, Abnormal F1 | Logistic Regression, `rr` features | 0.713 | 0.715 |
+| AAMI 4-class, macro F1 | Gradient Boosting, `rr+wavelet` features | 0.457 | 0.454 |
+
+The detector costs almost nothing. The 4-class goal is much harder: V beats are found well, S and F beats poorly. Choosing by cross-validation on DS1 alone would have picked Gradient Boosting for the binary goal too, with Abnormal F1 0.457 on DS2; the external databases gave the better choice. Details in [results/REPORT.md](results/REPORT.md).
 
 ## Study design
 
@@ -182,7 +191,7 @@ Metrics: sensitivity (Se), positive predictive value (+P), F1 per class, macro F
 - INCART has 75 records from 32 subjects, and the record-to-subject mapping is not published, so record-grouped folds inside INCART may share a subject.
 - The labels group many rhythms into a few classes. This is a methods comparison, not a diagnostic tool.
 
-- The default classifiers are chosen by cross-validation on DS1 only, before tuning. The full study (`external`, `tuning`) chooses with more evidence; update `DEFAULTS` in [classifier.py](src/ecg_classification/classifier.py) from its result.
+- The default classifiers are chosen before tuning. After the `tuning` stage, update `DEFAULTS` in [classifier.py](src/ecg_classification/classifier.py) from its result.
 - This is a research tool, not a medical device.
 
 ## References
