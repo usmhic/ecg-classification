@@ -1,20 +1,15 @@
-"""Run the study.
+"""Run the study (same as `ecg-classify study`).
 
     python run.py              # every stage, in order, then the report
-    python run.py models       # one stage (datasets, models, tuning, protocols,
-                               # sources, final, report)
+    python run.py models       # one stage (datasets, models, external, tuning,
+                               # protocols, sources, final, detection, report)
 """
 import sys
-import time
+from pathlib import Path
 
-from ecg.experiments import STAGES
-from ecg.report import make_report
+sys.path.insert(0, str(Path(__file__).resolve().parent / "src"))   # works without installing
 
-ALL = {**STAGES, "report": make_report}
+from ecg_classification.cli import main  # noqa: E402
 
 if __name__ == "__main__":
-    for stage in sys.argv[1:] or list(ALL):
-        start = time.time()
-        print(f"\n=== {stage} ===", flush=True)
-        ALL[stage]()
-        print(f"=== {stage} done in {(time.time() - start) / 60:.1f} min", flush=True)
+    main(["study", *sys.argv[1:]])

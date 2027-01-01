@@ -1,0 +1,5 @@
+task,model,feature_set,beats,missed_beats,extra_detections,accuracy,balanced_accuracy,macro_f1,se_normal,ppv_normal,f1_normal,se_abnormal,ppv_abnormal,f1_abnormal,specificity,se_n,ppv_n,f1_n,se_s,ppv_s,f1_s,se_v,ppv_v,f1_v,se_f,ppv_f,f1_f
+binary,Gradient Boosting,rr+morphology,detected,124,70,0.7977,0.7744,0.6641,0.8044,0.9614,0.8759,0.7444,0.3247,0.4522,0.8044,,,,,,,,,,,,
+binary,Gradient Boosting,rr+morphology,annotated,0,0,0.7992,0.7764,0.6667,0.8058,0.9616,0.8768,0.7470,0.3288,0.4566,0.8058,,,,,,,,,,,,
+aami4,Gradient Boosting,rr+wavelet,detected,124,70,0.8587,0.5380,0.4571,,,,,,,,0.8870,0.9601,0.9221,0.1476,0.2636,0.1892,0.9652,0.4838,0.6445,0.1522,0.0476,0.0725
+aami4,Gradient Boosting,rr+wavelet,annotated,0,0,0.8565,0.5294,0.4538,,,,,,,,0.8852,0.9601,0.9211,0.1527,0.2552,0.1911,0.9581,0.4900,0.6484,0.1214,0.0353,0.0547

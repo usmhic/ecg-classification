@@ -1,10 +1,1 @@
-numpy
-pandas
-scipy
-scikit-learn>=1.7
-matplotlib
-wfdb
-PyWavelets
-torch
-joblib
-tabulate
+-e .[study,dev]

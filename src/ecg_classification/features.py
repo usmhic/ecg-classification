@@ -1,10 +1,22 @@
 """Feature sets. Each is built from small, named blocks of features.
 
+Paper section: Methods, Features.
+
 Blocks
 - amplitude : 6 summary statistics of the beat window (the v0 features)
-- rr        : 6 rhythm features: RR intervals and RR normalised by the record's median
-- morphology: the beat waveform itself, averaged over 6-sample blocks (36 values)
-- wavelet   : Daubechies-4 wavelet coefficients of the beat, levels 3-4 (73 values)
+- rr        : 6 rhythm features: RR before/after, local and record RR, and RR
+              normalised by the record median. RR intervals and the local and
+              average RR are from de Chazal et al. [dechazal2004]; dividing by the
+              record's own average follows Mondejar-Guerra et al. [mondejar2019],
+              which makes them less dependent on each patient's heart rate.
+- morphology: the beat waveform itself, averaged over 6-sample blocks (36
+              values): a down-sampled waveform, as in the morphology features of
+              de Chazal et al. [dechazal2004]
+- wavelet   : Daubechies-4 [daubechies1988] discrete wavelet coefficients
+              (Mallat's multiresolution decomposition [mallat1989], computed with
+              PyWavelets [lee2019]): approximation at level 4 and details at
+              levels 3-4 (73 values), as used for beat classification by
+              Mondejar-Guerra et al. [mondejar2019]
 - waveform  : the full-resolution beat (216 values), used only by the CNN
 """
 import numpy as np
@@ -61,6 +73,9 @@ FEATURE_SETS = {
 # The CNN learns its own features from the raw beat; RR features are appended.
 # The first 216 columns are the waveform, the last 6 are the RR block.
 CNN_FEATURES = [waveform, rr]
+# Every feature set, the CNN's included.
+CNN_SET = "waveform+rr"
+ALL_SETS = {**FEATURE_SETS, CNN_SET: CNN_FEATURES}
 
 
 def build(beats, blocks):

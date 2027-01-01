@@ -1,5 +1,13 @@
 """Metrics and record-level bootstrap confidence intervals.
 
+Paper section: Methods, Evaluation.
+
+Sensitivity (Se) and positive predictive value (+P) per class are the measures
+of the AAMI EC57 standard [aami-ec57], as reported by de Chazal et al.
+[dechazal2004]. Models are compared on patients never seen in training (the
+inter-patient protocol); Luz et al. [luz2016] review why intra-patient splits
+overstate results.
+
 Metric names
 - accuracy, balanced_accuracy (mean sensitivity over classes), macro_f1
 - se_<class>  sensitivity (recall), ppv_<class> positive predictive value (precision),
@@ -7,12 +15,13 @@ Metric names
 - binary only: specificity, auroc, auprc (from continuous scores)
 
 Beats from one patient are not independent, so confidence intervals resample
-whole records rather than single beats (a cluster bootstrap).
+whole records rather than single beats (a cluster bootstrap [field2007]).
 """
 import numpy as np
 from sklearn.metrics import average_precision_score, confusion_matrix, roc_auc_score
 
-from .config import CLASSES, N_BOOTSTRAP, SEED
+from .config import N_BOOTSTRAP, SEED
+from .labels import CLASSES
 
 
 def from_confusion(cm, task):

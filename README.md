@@ -1,44 +1,102 @@
 # ECG Heartbeat Classification
 
-Which combination of **dataset, features and model** classifies individual ECG heartbeats best when the patient has never been seen during training?
+A Python package that labels every heartbeat of a single-lead ECG with its AAMI class, plus the reproducible study behind it.
 
-This repository answers that question with one reproducible comparison: 3 public databases, 9 feature sets, 9 models (8 classical + a 1D CNN), 2 classification goals, and evaluation protocols that keep patients separate between training and testing.
+- **Classes:** N (normal or bundle-branch block), S (supraventricular ectopic), V (ventricular ectopic), F (fusion), or the binary Normal vs Abnormal.
+- **Pipeline:** filtering, Pan-Tompkins R-peak detection, beat segmentation, RR and morphology features, and a classifier, so it works on recordings without annotations.
+- **Study:** 3 public databases, 9 feature sets, 9 models, and evaluation that keeps patients separate between training and testing.
+- **Sources:** [REFERENCES.md](REFERENCES.md) maps every step to the paper it comes from and the module that implements it; BibTeX in [docs/references.bib](docs/references.bib).
+- **Results:** [results/REPORT.md](results/REPORT.md) (generated). **Previous version:** [v0/](v0/) (the original notebook and presentation).
 
-- **Results:** [results/REPORT.md](results/REPORT.md) (all tables and figures, generated)
-- **Previous version:** [v0/](v0/) (the original notebook and presentation; 8 features, 4 models, MIT-BIH only)
-
-<!-- FINDINGS -->
-
-## Repository layout
-
-```
-run.py              entry point: runs every stage, or one stage by name
-ecg/
-  config.py         every fixed choice (datasets, split, labels, window, seeds)
-  data.py           download, filter, resample and cut beats; cached per database
-  features.py       feature blocks and the 9 feature sets
-  models.py         the 9 classifiers and a shared training helper
-  evaluate.py       metrics and record-level bootstrap confidence intervals
-  experiments.py    the 6 experiment stages; each writes one table
-  report.py         figures and results/REPORT.md from those tables
-results/
-  tables/           one CSV per stage (the raw numbers)
-  figures/          PNG figures
-  REPORT.md         generated report
-v0/                 the first version, unchanged
-```
-
-## How to run
+## Install
 
 Python 3.10+.
 
 ```bash
-pip install -r requirements.txt
-python run.py                 # everything (~1.5 GB download the first time; a few hours on a laptop CPU)
-python run.py models          # or one stage: datasets, models, tuning, protocols, sources, final, report
+pip install -e .              # the package
+pip install -e ".[cnn]"       # + PyTorch, for the 1D CNN
+pip install -e ".[study,dev]" # + everything the study, the report and the tests need
 ```
 
-Downloads go to `data/raw/`, extracted beats and predictions to `data/cache/`; both are git-ignored and rebuilt when missing. Stage `models` resumes where it stopped. `python run.py report` only re-draws the figures and the report from `results/tables/`.
+## Use
+
+From the command line:
+
+```bash
+ecg-classify train --task aami4 --out model.joblib        # downloads MIT-BIH (~100 MB), trains on DS1
+ecg-classify predict path/to/record --model model.joblib  # a WFDB record (path without extension)
+ecg-classify predict ecg.csv --fs 250 --out beats.csv     # or a one-column CSV / .npy signal in mV
+```
+
+From Python:
+
+```python
+from ecg_classification import BeatClassifier, train_default
+
+clf = train_default("aami4")                 # or BeatClassifier("aami4", "Random Forest", "rr+wavelet").fit(beats)
+result = clf.classify(signal, fs=250)        # 1-D signal in mV, any sampling rate
+print(result)                                # beats per class and mean heart rate
+result.to_csv("beats.csv")                   # time, RR interval and class of every beat
+```
+
+`predict` prints, for example:
+
+```
+2274 beats, mean heart rate 76 bpm
+  N           2101   92.4%  normal or bundle-branch block
+  S             12    0.5%  supraventricular ectopic
+  V            157    6.9%  ventricular ectopic
+  F              4    0.2%  fusion
+```
+
+## Layout
+
+The modules follow the order of the method, which is also the order of the paper's Methods section.
+
+```
+src/ecg_classification/
+  datasets.py       Data            PhysioNet download, the 3 databases, the DS1/DS2 split
+  labels.py         Data            annotation symbols -> AAMI classes; the two goals
+  preprocessing.py  Preprocessing   resampling to 360 Hz, 0.5-40 Hz band-pass
+  detection.py      Beat detection  Pan-Tompkins R-peak detector, detection scores
+  beats.py          Segmentation    one 216-sample window and RR intervals per beat
+  features.py       Features        feature blocks and the 9 feature sets
+  models.py, cnn.py Classifiers     the 9 classifiers and a shared training helper
+  evaluation.py     Evaluation      metrics, record-level bootstrap confidence intervals
+  classifier.py     Pipeline        BeatClassifier: raw ECG in, one label per beat out
+  config.py                         every fixed choice (window, filters, seeds, paths)
+  cli.py                            the ecg-classify command
+  study/
+    experiments.py  Results         the study stages; each writes one table
+    report.py       Results         figures and results/REPORT.md from those tables
+tests/              synthetic-ECG tests (no download needed): pytest
+results/            tables/ (raw numbers), figures/, REPORT.md
+REFERENCES.md       method -> paper -> module
+v0/                 the first version, unchanged
+```
+
+## Run the study
+
+```bash
+ecg-classify study                   # everything (~1.5 GB download the first time; a few hours on a laptop CPU)
+ecg-classify study models final      # or some stages: datasets, models, external, tuning,
+                                     # protocols, sources, final, detection, report
+python run.py models                 # the same, without installing
+```
+
+Downloads go to `data/raw/`, extracted beats and predictions to `data/cache/`; both are git-ignored and rebuilt when missing (set `ECG_DATA_DIR` to put them elsewhere). If physionet.org cannot be reached, the download falls back to PhysioNet's open-data mirror on AWS. Stages `models` and `external` resume where they stopped. `ecg-classify study report` only re-draws the figures and the report from `results/tables/`.
+
+## Results so far
+
+Committed tables: `datasets`, `models` and `detection`. The other stages have not been run yet, so the report leaves them out.
+
+| Pan-Tompkins detection (150 ms window) | Records | Sensitivity | +P |
+|---|---|---|---|
+| MIT-BIH Arrhythmia | 44 | 99.74% | 99.21% |
+| St Petersburg INCART (lead II) | 75 | 98.47% | 98.94% |
+| MIT-BIH Supraventricular | 78 | 99.91% | 99.31% |
+
+On DS2 (21 patients never seen in training), the default 4-class classifier reaches macro F1 0.457 with detected beats and 0.454 with annotated beats: the detector costs nothing measurable. See [results/REPORT.md](results/REPORT.md).
 
 ## Study design
 
@@ -49,7 +107,7 @@ Downloads go to `data/raw/`, extracted beats and predictions to `data/cache/`; b
 | **Binary** (as in v0) | Normal (AAMI N) vs Abnormal (S + V + F) | F1 of the Abnormal class |
 | **AAMI 4-class** (standard in the literature) | N normal / bundle-branch block, S supraventricular ectopic, V ventricular ectopic, F fusion | Macro F1 (mean F1 of the four classes) |
 
-Beat labels follow the AAMI EC57 grouping of the cardiologists' annotations ([ecg/config.py](ecg/config.py)). Q beats (paced or unclassifiable) are left out of both goals, and the four paced MIT-BIH records are excluded, as is standard.
+Beat labels follow the AAMI EC57 grouping of the cardiologists' annotations ([labels.py](src/ecg_classification/labels.py)). Q beats (paced or unclassifiable) are left out of both goals, and the four paced MIT-BIH records are excluded, as is standard.
 
 ### Data sources
 
@@ -71,14 +129,14 @@ Considered and not used:
 | MIT-BIH Normal Sinus Rhythm | Almost no abnormal beats |
 | European ST-T, Long-Term AF/ST | Annotated for ST changes or long-term rhythm, not beat classification; possible future work |
 
-### Processing (same for every database)
+### Processing (same for every database and for new recordings)
 
 1. One lead: MLII (MIT-BIH), II (INCART), ECG1 (SVDB).
 2. Resample to 360 Hz, then 0.5–40 Hz zero-phase Butterworth band-pass (as in v0).
 3. Cut 0.20 s before to 0.40 s after each annotated R peak (216 samples, as in v0).
-4. RR intervals from consecutive beat annotations.
+4. RR intervals from consecutive beats.
 
-Beat positions come from the reference annotations, as in most published comparisons, so results assume a perfect R-peak detector.
+In the study, beat positions come from the reference annotations, as in most published comparisons. On a new recording they come from the Pan-Tompkins detector; the `detection` stage measures what that changes.
 
 ### Feature sets
 
@@ -94,7 +152,7 @@ Beat positions come from the reference annotations, as in most published compari
 
 ### Models
 
-Logistic Regression, Gaussian Naive Bayes, KNN and Decision Tree (the four v0 models), plus Random Forest, Gradient Boosting (histogram-based), SVM with an RBF kernel, a two-layer MLP, and a small 1D CNN (three convolution blocks on the raw beat, RR features joined before the classifier). Defaults are in [ecg/models.py](ecg/models.py).
+Logistic Regression, Gaussian Naive Bayes, KNN and Decision Tree (the four v0 models), plus Random Forest, Gradient Boosting (histogram-based), SVM with an RBF kernel, a two-layer MLP, and a small 1D CNN (three convolution blocks on the raw beat, RR features joined before the classifier). Defaults are in [models.py](src/ecg_classification/models.py).
 
 Class imbalance is handled the same way for all models: each training beat is weighted inversely to its class frequency. KNN cannot use weights. To bound training time, at most 20,000 beats per AAMI class are used for training (this only affects N).
 
@@ -105,30 +163,28 @@ The key rule is that **no patient appears in both training and test data**, and 
 | Stage | What it answers | How |
 |---|---|---|
 | `datasets` | What is in each database? | Beat counts per class |
-| `models` | Which model and feature set? | Every model × feature set. **Selection** by 5-fold CV on DS1 grouped by record. **Reporting** on DS2 (patients never seen) |
+| `models` | Which model and feature set? | Every model × feature set. **Selection** by 5-fold CV on DS1 grouped by record (with `external`, the mean of CV, INCART and SVDB). **Reporting** on DS2 (patients never seen) |
 | `tuning` | Do the best configurations improve with tuning? | Small grid search, grouped CV on DS1, for the top 3 per goal |
 | `protocols` | How misleading is a random beat split? | Same models under an intra-patient random 5-fold split vs the inter-patient split |
 | `sources` | Which training data generalise best? | The selected model trained on each database or combination and tested on the others |
+| `external` | Do the configurations transfer to other hospitals? | Every configuration trained on DS1 and tested on INCART and SVDB |
 | `final` | How certain are the differences? | 95% confidence intervals by resampling whole records (1,000 bootstrap draws), and a paired bootstrap comparison against the best model |
+| `detection` | Does it still work without annotated beat positions? | Pan-Tompkins detection on every database, and the default classifier on DS2 with detected beats |
 
 Metrics: sensitivity (Se), positive predictive value (+P), F1 per class, macro F1, balanced accuracy, specificity, and for the binary goal AUROC and AUPRC. Accuracy is reported but not used, because about 89% of beats are normal.
 
 ## Limitations
 
-- Beat positions come from the reference annotations, not from an R-peak detector.
+- Study results use annotated beat positions; the `detection` stage checks the detector separately.
 - RR-after and the record median RR use information after the beat: the setting is offline (Holter analysis), not real-time.
 - One lead per database, and the leads are not the same: MLII, II and ECG1 differ in morphology.
 - SVDB is sampled at 128 Hz; resampling to 360 Hz cannot restore the missing detail.
 - INCART has 75 records from 32 subjects, and the record-to-subject mapping is not published, so record-grouped folds inside INCART may share a subject.
 - The labels group many rhythms into a few classes. This is a methods comparison, not a diagnostic tool.
 
+- The default classifiers are chosen by cross-validation on DS1 only, before tuning. The full study (`external`, `tuning`) chooses with more evidence; update `DEFAULTS` in [classifier.py](src/ecg_classification/classifier.py) from its result.
+- This is a research tool, not a medical device.
+
 ## References
 
-1. Moody, G. B. & Mark, R. G. (2001). The impact of the MIT-BIH Arrhythmia Database. *IEEE Engineering in Medicine and Biology Magazine*, 20(3), 45–50. https://doi.org/10.1109/51.932724
-2. Goldberger, A. L. et al. (2000). PhysioBank, PhysioToolkit, and PhysioNet. *Circulation*, 101(23), e215–e220. https://doi.org/10.1161/01.CIR.101.23.e215
-3. de Chazal, P., O'Dwyer, M. & Reilly, R. B. (2004). Automatic classification of heartbeats using ECG morphology and heartbeat interval features. *IEEE Transactions on Biomedical Engineering*, 51(7), 1196–1206. https://doi.org/10.1109/TBME.2004.827359
-4. ANSI/AAMI EC57:2012. Testing and reporting performance results of cardiac rhythm and ST segment measurement algorithms.
-5. Luz, E. J. da S. et al. (2016). ECG-based heartbeat classification for arrhythmia detection: A survey. *Computer Methods and Programs in Biomedicine*, 127, 144–164. https://doi.org/10.1016/j.cmpb.2015.12.008
-6. Mondéjar-Guerra, V. et al. (2019). Heartbeat classification fusing temporal and morphological information of ECGs via ensemble of classifiers. *Biomedical Signal Processing and Control*, 47, 41–48. https://doi.org/10.1016/j.bspc.2018.08.007
-7. Greenwald, S. D. (1990). Improved detection and classification of arrhythmias in noise-corrupted electrocardiograms using contextual information. PhD thesis, MIT (the MIT-BIH Supraventricular Arrhythmia Database).
-8. Tihonenko, V. et al. (2008). St Petersburg INCART 12-lead Arrhythmia Database. PhysioNet. https://doi.org/10.13026/C2V88N
+See [REFERENCES.md](REFERENCES.md) for which method comes from which publication, and [docs/references.bib](docs/references.bib) for the BibTeX entries.

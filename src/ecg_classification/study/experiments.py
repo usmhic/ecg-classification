@@ -7,6 +7,8 @@
 5. protocols  - intra-patient vs inter-patient evaluation of the same models
 6. sources    - which training databases generalise best to unseen databases
 7. final      - bootstrap confidence intervals for the leaderboard on DS2
+8. detection  - R-peak detection (Pan-Tompkins) on every database, and the full
+                pipeline (detected beats, default classifier) on DS2
 
 Choosing a model uses only the *validation score*: the mean of the primary metric
 over three views that never touch DS2 - 5-fold CV on DS1 grouped by record, and
@@ -17,21 +19,20 @@ import json
 
 import numpy as np
 import pandas as pd
-import wfdb
 from joblib import Parallel, delayed
 from sklearn.model_selection import ParameterGrid, StratifiedGroupKFold, StratifiedKFold
 
-from .config import (CACHE_DIR, CLASSES, CV_FOLDS, DATASETS, MAX_TRAIN_PER_CLASS,
-                     PRIMARY_METRIC, RAW_DIR, RESULTS_DIR, SEED, TASKS)
-from .data import Beats, load_beats, mitdb_split, records
-from .evaluate import bootstrap, metrics
-from .features import CNN_FEATURES, FEATURE_SETS, build
-from .models import CNN, MODELS, fit, make_model, scores
+from ..beats import Beats
+from ..classifier import capped, task_data
+from ..config import CACHE_DIR, CV_FOLDS, RAW_DIR, RESULTS_DIR, SEED
+from ..datasets import DATASETS, load_beats, mitdb_split, read_wfdb, records
+from ..evaluation import bootstrap, metrics
+from ..features import ALL_SETS, CNN_SET, build
+from ..labels import CLASSES, PRIMARY_METRIC, TASKS
+from ..models import CNN, MODELS, fit, make_model, scores
 
 TABLES = RESULTS_DIR / "tables"
 PREDICTIONS = CACHE_DIR / "predictions"
-CNN_SET = "waveform+rr"
-ALL_SETS = {**FEATURE_SETS, CNN_SET: CNN_FEATURES}
 
 # Small grids around the defaults (the defaults are always included).
 GRIDS = {
@@ -48,20 +49,6 @@ GRIDS = {
 
 
 # --- Building blocks ------------------------------------------------------------
-
-def task_data(beats, task):
-    """Keep the beats that belong to the task (drops Q) and return their labels."""
-    beats = beats.subset(np.isin(beats.aami, list(TASKS[task])))
-    return beats, np.array([TASKS[task][a] for a in beats.aami])
-
-
-def capped(aami, seed=SEED):
-    """Indices of a training set with at most MAX_TRAIN_PER_CLASS beats per AAMI class."""
-    rng = np.random.default_rng(seed)
-    keep = [rng.permutation(np.flatnonzero(aami == c))[:MAX_TRAIN_PER_CLASS]
-            for c in np.unique(aami)]
-    return np.sort(np.concatenate(keep))
-
 
 def fit_predict(model_name, params, task, X_train, y_train, aami_train, X_test):
     """Train on (a capped copy of) the training set, then predict the test set."""
@@ -136,7 +123,7 @@ def run_datasets():
     rows = []
     for db, info in DATASETS.items():
         beats = load_beats(db)
-        header = wfdb.rdheader(str(RAW_DIR / db / records(db)[0]))
+        _, _, header, _ = read_wfdb(str(RAW_DIR / db / records(db)[0]))
         counts = pd.Series(beats.aami).value_counts()
         rows.append({
             "database": db, "name": info["name"], "records": len(np.unique(beats.record)),
@@ -364,6 +351,68 @@ def run_final():
     save_table(detail, "final_model")
 
 
+# --- 8. Detection and the full pipeline ------------------------------------------
+
+def run_detection():
+    """How well are beats found without annotations, and what does that cost?
+
+    detection.csv: Pan-Tompkins sensitivity and +P per database, against every
+    annotated beat (150 ms matching window, AAMI EC57).
+    pipeline.csv: the default BeatClassifier trained on DS1 annotations, run on
+    the raw DS2 recordings with detected beats. Each detected beat paired with a
+    reference beat is scored against that beat's class; missed beats and extra
+    detections are counted separately.
+    """
+    from ..classifier import train_default
+    from ..datasets import DS2, load_signal
+    from ..detection import detect_r_peaks, detection_scores, match_beats
+    from ..labels import AAMI
+
+    rows = []
+    for db in DATASETS:
+        load_beats(db)   # makes sure the database is downloaded
+        total = {"tp": 0, "fn": 0, "fp": 0}
+        for record_id in records(db):
+            signal, samples, symbols = load_signal(db, record_id)
+            s = detection_scores(samples[np.isin(symbols, list(AAMI))], detect_r_peaks(signal))
+            for k in total:
+                total[k] += s[k]
+        tp, fn, fp = total["tp"], total["fn"], total["fp"]
+        rows.append({"database": db, "records": len(records(db)), **total,
+                     "se": tp / (tp + fn), "ppv": tp / (tp + fp)})
+        print(rows[-1], flush=True)
+    save_table(rows, "detection")
+
+    rows = []
+    for task in TASKS:
+        clf = train_default(task)
+        y_true, y_pred, missed, extra = [], [], 0, 0
+        for record_id in DS2:
+            signal, samples, symbols = load_signal("mitdb", record_id)
+            is_beat = np.isin(symbols, list(AAMI))
+            samples, symbols = samples[is_beat], symbols[is_beat]
+            result = clf.classify(signal, 360)
+            detected = np.round(result.time * 360).astype(int)
+            pairs, m, x = match_beats(samples, detected)
+            missed, extra = missed + len(m), extra + len(x)
+            labels = np.array([TASKS[task].get(AAMI[s]) for s in symbols[pairs[:, 0]]])
+            keep = labels != None  # noqa: E711  (Q beats are not part of the task)
+            y_true.append(labels[keep])
+            y_pred.append(result.label[pairs[keep, 1]])
+        m = metrics(task, np.concatenate(y_true).astype(str), np.concatenate(y_pred))
+        rows.append({"task": task, "model": clf.model_name, "feature_set": clf.feature_set,
+                     "beats": "detected", "missed_beats": missed, "extra_detections": extra, **m})
+        # The same classifier on the annotated DS2 beats, for comparison.
+        _, test = mitdb_split()
+        te, y_te = task_data(test, task)
+        rows.append({"task": task, "model": clf.model_name, "feature_set": clf.feature_set,
+                     "beats": "annotated", "missed_beats": 0, "extra_detections": 0,
+                     **metrics(task, y_te, clf.predict_beats(te))})
+        print(rows[-2:], flush=True)
+    save_table(rows, "pipeline")
+
+
 STAGES = {"datasets": run_datasets, "models": run_models, "external": run_external,
           "tuning": run_tuning,
-          "protocols": run_protocols, "sources": run_sources, "final": run_final}
+          "protocols": run_protocols, "sources": run_sources, "final": run_final,
+          "detection": run_detection}

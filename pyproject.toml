@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ecg-classification"
+version = "1.0.0"
+description = "Heartbeat classification (AAMI N, S, V, F) from single-lead ECG, with a reproducible inter-patient study"
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [{ name = "Oussama Hichou" }]
+dependencies = [
+    "numpy",
+    "scipy",
+    "scikit-learn>=1.7",
+    "PyWavelets",
+    "wfdb",
+    "joblib",
+]
+
+[project.optional-dependencies]
+cnn = ["torch"]
+study = ["torch", "pandas", "matplotlib", "tabulate"]
+dev = ["pytest"]
+
+[project.scripts]
+ecg-classify = "ecg_classification.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
