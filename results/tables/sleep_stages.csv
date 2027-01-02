@@ -1,0 +1,5 @@
+stage,epochs,accuracy,balanced_accuracy,kappa,majority_class_accuracy,se,ppv,f1
+all,8645,0.5968,0.4681,0.2605,0.6187,,,
+wake,2767,,,,,0.6715,0.5167,0.5840
+non-REM,5349,,,,,0.6044,0.7295,0.6611
+REM,529,,,,,0.1285,0.1102,0.1187

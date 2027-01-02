@@ -76,6 +76,7 @@ def _fetch(url, path, attempts=5):
         try:
             with urllib.request.urlopen(url, timeout=60) as response:
                 data = response.read()
+            path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(data)
             return
         except Exception:

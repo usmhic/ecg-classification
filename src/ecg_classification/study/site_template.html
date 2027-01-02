@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ECG beat classification</title>
-<meta name="claude:search" content="Project website for an open-source Python package that labels every heartbeat of a single-lead ECG as normal, supraventricular, ventricular or fusion. It shows a real ECG strip on pink grid paper with the labels, how to install and use the package, the results of a patient-separated study and which paper each method comes from. A documentation landing page for a research codebase.">
+<meta name="claude:search" content="Project website for an open-source Python package that labels every heartbeat of a single-lead ECG as normal, supraventricular, ventricular or fusion. It also reads 12-lead ECGs (intervals and diagnoses) and finds sleep apnea. It shows a real ECG strip on pink grid paper with the labels, how to install and use the package, the results of patient-separated studies and which paper each method comes from. A documentation landing page for a research codebase.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -60,6 +60,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--red);outline-offset
 .best .dot{background:var(--red)}.best .lab{font-weight:600}
 .val{text-align:right;font-variant-numeric:tabular-nums}
 .scroll{overflow-x:auto}
+.scroll.tall{max-height:420px;overflow-y:auto}
 table{border-collapse:collapse;width:100%;font-size:14px}
 th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
 th{font-weight:600;color:var(--soft)}td.n{text-align:right;font-variant-numeric:tabular-nums}
@@ -77,12 +78,12 @@ footer{font-size:14px;color:var(--soft);border-top:1px solid var(--line)}
 </head>
 <body>
 <nav><div class="in"><b>ecg-classification</b>
-<a href="#pipeline">Pipeline</a><a href="#use">Use</a><a href="#results">Results</a><a href="#methods">Methods</a><a href="$repo">GitHub</a></div></nav>
+<a href="#pipeline">Pipeline</a><a href="#use">Use</a><a href="#results">Results</a><a href="#more">12-lead and sleep</a><a href="#methods">Methods</a><a href="$repo">GitHub</a></div></nav>
 
 <header class="band hero"><div class="in">
 <div>
-<h1>Label every heartbeat of an ECG</h1>
-<p class="lead">A Python package that reads a single-lead ECG, finds each beat and gives it a class, then describes the rhythm: atrial fibrillation, bigeminy, ventricular runs and more. Every step is tied to the paper it comes from, and every result is measured on patients the model has never seen.</p>
+<h1>Read an ECG, beat by beat and as a whole</h1>
+<p class="lead">A Python package that finds each heartbeat of an ECG and gives it a class, describes the rhythm (atrial fibrillation, bigeminy, ventricular runs), reads a 12-lead ECG (intervals, infarction, conduction blocks, hypertrophy and more: 50 labels) and finds sleep apnea overnight. Every step is tied to the paper it comes from, and every result is measured on patients the model has never seen.</p>
 <ul class="classes">$classes</ul>
 <div class="cmd"><pre id="install">pip install -e .</pre><button type="button" data-copy="install">Copy</button></div>
 </div>
@@ -102,6 +103,8 @@ footer{font-size:14px;color:var(--soft);border-top:1px solid var(--line)}
 <div class="step"><h3>Describe</h3><p>RR, amplitude, wavelets, and each beat compared with the patient's own median beat.</p><code>features.py</code></div>
 <div class="step"><h3>Classify</h3><p>Nine models, from logistic regression to a 1D CNN.</p><code>models.py</code></div>
 <div class="step"><h3>Read the rhythm</h3><p>Atrial fibrillation from RR irregularity; bigeminy, trigeminy, runs, heart rate.</p><code>af.py, rhythm.py</code></div>
+<div class="step"><h3>Read 12 leads</h3><p>Median beat, wave boundaries, PR, QRS, QT, axes; one model per diagnosis.</p><code>twelve_lead.py, diagnosis.py</code></div>
+<div class="step"><h3>Read the night</h3><p>Apnea minutes from slow heart-rate swings and breathing seen in the R-peak height.</p><code>sleep.py</code></div>
 </div>
 </div></section>
 
@@ -112,8 +115,10 @@ footer{font-size:14px;color:var(--soft);border-top:1px solid var(--line)}
 <div class="cmd"><pre id="cli">ecg-classify train --task aami4 --out model.joblib
 ecg-classify predict path/to/record --model model.joblib
 ecg-classify predict ecg.csv --fs 250 --out beats.csv
-ecg-classify evaluate path/to/record --model model.joblib</pre><button type="button" data-copy="cli">Copy</button></div>
-<p style="margin-top:12px">Training downloads MIT-BIH (about 100 MB) and uses its DS1 patients. <code>evaluate</code> compares the labels with a record's own annotations.</p></div>
+ecg-classify evaluate path/to/record --model model.joblib
+ecg-classify diagnose path/to/12-lead-record
+ecg-classify apnea path/to/overnight-record</pre><button type="button" data-copy="cli">Copy</button></div>
+<p style="margin-top:12px">Training downloads MIT-BIH (about 100 MB) and uses its DS1 patients. <code>evaluate</code> compares the labels with a record's own annotations. <code>diagnose</code> and <code>apnea</code> need their models once: <code>ecg-classify study diagnosis apnea</code> (downloads PTB-XL and Apnea-ECG).</p></div>
 <div><h3>Python</h3>
 <div class="cmd"><pre id="py">from ecg_classification import train_default
 
@@ -140,6 +145,14 @@ $figures
 $conditions
 </div>
 <p style="margin-top:16px">All tables and figures: <a href="$repo/blob/main/results/REPORT.md">results/REPORT.md</a>.</p>
+</div></section>
+
+<section class="band" id="more"><div class="in">
+<h2>12-lead diagnosis, measurements and sleep</h2>
+<p>PTB-XL's cardiologist labels for 21,799 12-lead ECGs, trained on folds 1-8 and reported on fold 10, whose patients are in no other fold. Sleep apnea on 35 people never used in training.</p>
+<div class="cards">
+$beyond
+</div>
 </div></section>
 
 <section class="band" id="methods"><div class="in">

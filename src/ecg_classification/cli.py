@@ -1,8 +1,10 @@
-"""Command line: ecg-classify train | predict | evaluate | study.
+"""Command line: ecg-classify train | predict | evaluate | diagnose | apnea | study.
 
     ecg-classify train --task aami4 --out model.joblib
     ecg-classify predict path/to/record --model model.joblib --out beats.csv
     ecg-classify evaluate path/to/record --model model.joblib   # vs its annotations
+    ecg-classify diagnose path/to/12-lead-record                 # intervals, findings, conditions
+    ecg-classify apnea path/to/overnight-record                  # apnea minutes per hour
     ecg-classify study              # every stage of the study, then the report and the site
     ecg-classify study models final report
 """
@@ -63,11 +65,60 @@ def evaluate(args):
     print(f"macro F1 {m['macro_f1']:.3f}, balanced accuracy {m['balanced_accuracy']:.3f}")
 
 
+def diagnose(args):
+    """Measurements, textbook findings and, once the models are trained, condition probabilities."""
+    import warnings
+
+    import wfdb
+
+    from .config import CACHE_DIR
+    from .diagnosis import Diagnoser, descriptions
+    from .diagnosis import diagnose as run
+    from .twelve_lead import LEADS
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        record = wfdb.rdrecord(args.record)
+    names = [n.upper() for n in record.sig_name]
+    order = [names.index(lead.upper()) for lead in LEADS]
+    signal = record.p_signal[:, order]
+    models = sorted((CACHE_DIR / "models").glob("diagnosis_*.joblib"))
+    result = run(signal, record.fs)
+    print("Measurements:", ", ".join(f"{k} {v}" for k, v in result["measurements"].items()))
+    print("Findings:", ", ".join(result["findings"]) or "none")
+    if not models:
+        print("No diagnosis models yet: run `ecg-classify study diagnosis` once (downloads PTB-XL).")
+    try:
+        names = descriptions()
+    except FileNotFoundError:
+        names = {}
+    for path in models:
+        p = run(signal, record.fs, Diagnoser.load(path), top=args.top)["conditions"]
+        print(f"{path.stem.split('_', 1)[1]}:")
+        for code, value in p.items():
+            print(f"  {value:5.2f}  {code:<10} {names.get(code, '')}")
+
+
+def apnea(args):
+    """Apnea minutes of an overnight single-lead ECG."""
+    from joblib import load
+
+    from .config import CACHE_DIR
+    path = CACHE_DIR / "models" / "apnea.joblib"
+    if not path.exists():
+        raise SystemExit("No apnea model yet: run `ecg-classify study apnea` once (downloads Apnea-ECG).")
+    signal, fs = _read(args.record, args.lead, args.fs)
+    s = load(path).summary(signal, fs)
+    print(f"{s['minutes']} minutes, {s['apnea_minutes']} with apnea "
+          f"({s['apnea_minutes_per_hour']} apnea minutes per hour)")
+
+
 def study(args):
     from .study.experiments import STAGES
+    from .study.ptbxl import STAGES as PTBXL_STAGES
     from .study.report import make_report
     from .study.site import make_site
-    every = {**STAGES, "report": make_report, "site": make_site}
+    from .study.sleep import STAGES as SLEEP_STAGES
+    every = {**STAGES, **PTBXL_STAGES, **SLEEP_STAGES, "report": make_report, "site": make_site}
     for stage in args.stages or list(every):
         start = time.time()
         print(f"\n=== {stage} ===", flush=True)
@@ -102,9 +153,21 @@ def main(argv=None):
     p.add_argument("--annotator", default="atr", help="annotation file extension (default: atr)")
     p.set_defaults(func=evaluate)
 
+    p = sub.add_parser("diagnose", help="12-lead ECG: intervals, findings and conditions")
+    p.add_argument("record", help="WFDB record path (no extension) with the 12 standard leads")
+    p.add_argument("--top", type=int, default=5, help="conditions shown per group (default: 5)")
+    p.set_defaults(func=diagnose)
+
+    p = sub.add_parser("apnea", help="sleep apnea minutes of an overnight single-lead ECG")
+    p.add_argument("record", help="WFDB record path (no extension), or a .csv / .npy signal")
+    p.add_argument("--lead", help="WFDB signal name to use (default: first)")
+    p.add_argument("--fs", type=float, help="sampling rate in Hz (CSV and .npy only)")
+    p.set_defaults(func=apnea)
+
     p = sub.add_parser("study", help="run stages of the comparison study")
     p.add_argument("stages", nargs="*", help="datasets, models, external, tuning, protocols, "
-                   "sources, final, detection, report, site (default: all)")
+                   "sources, final, detection, conditions, rhythm, diagnosis, intervals, "
+                   "findings, age_sex, apnea, report, site (default: all)")
     p.set_defaults(func=study)
 
     args = parser.parse_args(argv)

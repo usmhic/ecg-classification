@@ -1,0 +1,4 @@
+target,metric,value,baseline,recordings
+age,mean absolute error (years),8.5495,14.0328,2164
+age,correlation,0.7894,0.0000,2164
+sex,AUROC,0.8712,0.5000,2198

@@ -173,6 +173,84 @@ def conditions_html():
     return "\n".join(parts)
 
 
+def beyond_html():
+    """Cards for the 12-lead diagnoses, measurements, findings, age and sex, and sleep."""
+    models, diag = read_table("diagnosis_models"), read_table("diagnosis")
+    intervals, findings = read_table("intervals"), read_table("findings")
+    age_sex, apnea, stages = read_table("age_sex"), read_table("apnea"), read_table("sleep_stages")
+    groups = {"superclass": "5 main classes", "subclass": "Diagnostic subclasses",
+              "form": "Wave shape statements", "rhythm": "Rhythm statements"}
+    parts = []
+    if not models.empty:
+        chosen = models[models.chosen.astype(str) == "True"]
+        parts.append('<div class="card"><h3>12-lead diagnoses: macro AUROC on fold 10</h3>'
+                     '<p>One yes/no model per condition; bars start at 0.5. The PTB-XL benchmark '
+                     'reports 0.930 for its best single deep network on the 5 main classes.</p>'
+                     + bars([(f"{groups[r.group]} ({r.conditions})", r.fold10_macro_auroc)
+                             for r in chosen.itertuples()], lo=0.5, fmt="{:.3f}") + '</div>')
+    if not diag.empty:
+        top = diag.sort_values("auroc", ascending=False)
+        rows = "".join(f"<tr><td>{esc(r.description)}</td><td>{esc(r.code)}</td>"
+                       f"<td class=n>{r.test}</td><td class=n>{r.auroc:.3f}</td></tr>"
+                       for r in top.itertuples())
+        parts.append('<div class="card wide"><h3>Every condition, best first</h3>'
+                     '<p>AUROC on fold 10 (1 is perfect, 0.5 is chance); "test" is the number '
+                     'of fold-10 recordings with the label.</p><div class="scroll tall"><table><thead>'
+                     '<tr><th>Condition</th><th>Code</th><th>Test</th><th>AUROC</th></tr></thead>'
+                     f'<tbody>{rows}</tbody></table></div></div>')
+    if not intervals.empty:
+        names = {"pr": "PR", "qrs": "QRS", "qt": "QT", "qtc_bazett": "QTc (Bazett)",
+                 "hr": "Heart rate", "qrs_axis": "QRS axis", "t_axis": "T axis"}
+        units = {"hr": "/min", "qrs_axis": "deg", "t_axis": "deg"}
+        d = intervals.set_index(["measurement", "compared"])
+        rows = "".join(
+            f"<tr><td>{names[m]}</td><td class=n>{d.loc[(m, 'this package vs 12SL'), 'median_abs_error']:.0f}"
+            f" {units.get(m, 'ms')}</td><td class=n>{d.loc[(m, 'Uni-G vs 12SL'), 'median_abs_error']:.0f}"
+            f" {units.get(m, 'ms')}</td></tr>" for m in names)
+        parts.append('<div class="card"><h3>Measurements against a commercial program</h3>'
+                     '<p>Median absolute difference from GE\'s 12SL on fold 10, and, for scale, '
+                     'between two commercial programs (Uni-G and 12SL).</p><div class="scroll">'
+                     '<table><thead><tr><th></th><th>This package</th><th>Uni-G</th></tr></thead>'
+                     f'<tbody>{rows}</tbody></table></div></div>')
+    if not findings.empty:
+        f = findings[findings.measured_by == "this package"]
+        rows = "".join(f"<tr><td>{esc(r.rule)}</td><td class=n>{r.positives}</td>"
+                       f"<td class=n>{r.se:.0%}</td><td class=n>{r.sp:.0%}</td></tr>"
+                       for r in f.itertuples())
+        parts.append('<div class="card"><h3>Textbook findings from the measurements</h3>'
+                     '<p>Each rule against the cardiologists\' statement on fold 10. PTB-XL does not '
+                     'state every finding, so some flags that look false are only unstated.</p>'
+                     '<div class="scroll"><table><thead><tr><th>Rule</th><th>Labelled</th>'
+                     f'<th>Sensitivity</th><th>Specificity</th></tr></thead><tbody>{rows}</tbody>'
+                     '</table></div></div>')
+    if not age_sex.empty:
+        a = age_sex.set_index("metric")
+        mae = a.loc["mean absolute error (years)"]
+        parts.append('<div class="card"><h3>Age and sex from the ECG</h3>'
+                     f'<p>Age: off by {mae.value:.1f} years on '
+                     f'average (guessing the median age: {mae.baseline:.1f}). '
+                     f'Sex: AUROC {a.loc["AUROC", "value"]:.2f}. A deep network trained on far more '
+                     'ECGs did better (6.9 years, 0.97), so this is a rough estimate.</p></div>')
+    if not apnea.empty:
+        t = apnea[apnea.evaluation.str.startswith("test")].iloc[0]
+        parts.append('<div class="card"><h3>Sleep apnea, minute by minute</h3>'
+                     f'<p>On 35 people never used in training: {t.accuracy:.1%} of {t.minutes:,} minutes '
+                     f'right (sensitivity {t.se:.0%}, specificity {t.sp:.0%}). Apnea minutes per hour '
+                     f'follow the experts\' count with r = {t.per_hour_r:.2f}, and '
+                     f'{t.recording_accuracy:.0%} of people are sorted right into apnea or not.</p></div>')
+    if not stages.empty:
+        s = stages.set_index("stage")
+        parts.append('<div class="card"><h3>Sleep stages: tried, weak</h3>'
+                     f'<p>Awake, non-REM and REM per 30 s from heart rate alone, one person left out at '
+                     f'a time (16 people): agreement kappa {s.loc["all", "kappa"]:.2f}, REM found '
+                     f'{s.loc["REM", "se"]:.0%}. Not good enough to rely on.</p></div>')
+    parts.append('<div class="card"><h3>Not included</h3><p>Stress, emotion, fatigue, blood '
+                 'potassium and the like are not included: no public ECG data with such labels '
+                 'was used to check them here. WESAD (Schmidt et al., 2018) has laboratory stress for 15 '
+                 'people and is the natural next step for stress.</p></div>')
+    return "\n".join(parts)
+
+
 def results_html():
     detection, pipeline, board = read_table("detection"), read_table("pipeline"), read_table("leaderboard")
     parts = []
@@ -237,6 +315,7 @@ def make_site():
         classes="".join(f"<li><b>{c}</b> {esc(DESCRIPTIONS[c])}</li>" for c in "NSVF"),
         results=results_html(),
         conditions=conditions_html(),
+        beyond=beyond_html(),
         figures=figures_html(),
         methods=methods_rows(bib),
         references=reference_list(bib),

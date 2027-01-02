@@ -1,11 +1,13 @@
-# ECG Heartbeat Classification
+# ECG Classification
 
-A Python package that labels every heartbeat of a single-lead ECG with its AAMI class, plus the reproducible study behind it.
+A Python package that reads an ECG beat by beat and as a whole, plus the reproducible study behind it.
 
 - **Beats:** N (normal or bundle-branch block), S (supraventricular ectopic), V (ventricular ectopic), F (fusion); or Normal vs Abnormal; or N, left and right bundle-branch block, S, V, F.
 - **Rhythm:** atrial fibrillation from RR irregularity, ventricular bigeminy and trigeminy, ventricular and supraventricular runs, slow and fast heart rate, heart rate variability.
+- **12-lead ECG:** PR, QRS, QT and QTc intervals and the QRS and T axes; textbook findings (long QT, first-degree AV block, wide QRS, axis deviation, low voltage); and a probability for each of 50 labels in PTB-XL's four groups of cardiologist statements, among them myocardial infarction (anterior, inferior, lateral), ischemia, left and right bundle-branch block, fascicular block, AV block, left and right ventricular hypertrophy, atrial enlargement, WPW, atrial fibrillation and flutter, pacemaker; plus a rough age and sex estimate.
+- **Sleep:** apnea minute by minute from an overnight single-lead ECG. Sleep stages were tried and work poorly (see Results).
 - **Pipeline:** filtering, Pan-Tompkins R-peak detection, beat segmentation, RR and morphology features, and a classifier, so it works on recordings without annotations.
-- **Study:** 4 public databases, 12 feature sets, 10 models, and evaluation that keeps patients separate between training and testing.
+- **Study:** 7 public databases, 12 feature sets, 10 models, and evaluation that keeps patients separate between training and testing.
 - **Sources:** [REFERENCES.md](REFERENCES.md) maps every step to the paper it comes from and the module that implements it; BibTeX in [docs/references.bib](docs/references.bib).
 - **Results:** [results/REPORT.md](results/REPORT.md) (generated). **Website:** [docs/index.html](docs/index.html), built by `ecg-classify study site`. **Previous version:** [v0/](v0/) (the original notebook and presentation).
 
@@ -29,7 +31,11 @@ ecg-classify train --task aami4 --out model.joblib        # downloads MIT-BIH (~
 ecg-classify predict path/to/record --model model.joblib  # a WFDB record (path without extension)
 ecg-classify predict ecg.csv --fs 250 --out beats.csv     # or a one-column CSV / .npy signal in mV
 ecg-classify evaluate path/to/record --model model.joblib # compare with the record's own annotations
+ecg-classify diagnose path/to/12-lead-record              # intervals, findings, conditions (WFDB, 12 leads)
+ecg-classify apnea path/to/overnight-record               # apnea minutes per hour (single lead)
 ```
+
+`diagnose` prints the measurements and findings at once; the condition probabilities and `apnea` need their models, built once by `ecg-classify study diagnosis apnea` (downloads PTB-XL with PTB-XL+, about 800 MB, and Apnea-ECG, about 400 MB).
 
 From Python:
 
@@ -64,6 +70,21 @@ The cardiologists' annotations agree on most of it: 2,031 N and 396 V beats, atr
 
 For left and right bundle-branch block beats as classes of their own, train with `--task bbb`.
 
+`diagnose` on PTB-XL recording 1014, a fold-10 patient never seen in training (cardiologists: anterior infarction, first-degree AV block, prolonged PR, sinus rhythm):
+
+```
+Measurements: hr 97.2, pr 204.0, qrs 70.0, qt 332.0, qtc_bazett 422.6, qtc_fridericia 389.9, qrs_axis 49.9, t_axis 69.4
+Findings: first_degree_av_block
+subclass:
+   0.59  AMI        anterior myocardial infarction
+   0.34  LVH        left ventricular hypertrophy
+   0.28  STTC       ST/T change
+rhythm:
+   0.93  SR         sinus rhythm
+```
+
+It also gives ventricular premature complex 0.73, which the cardiologists did not state. From Python: `ecg_classification.diagnosis.diagnose(signal, fs, Diagnoser.load(path))` with a `(samples, 12)` array in the order I, II, III, aVR, aVL, aVF, V1-V6.
+
 ## Layout
 
 The modules follow the order of the method, which is also the order of the paper's Methods section.
@@ -81,10 +102,15 @@ src/ecg_classification/
   classifier.py     Pipeline        BeatClassifier: raw ECG in, one label per beat out
   af.py             Rhythm          atrial fibrillation from RR intervals (model shipped in af_model.json)
   rhythm.py         Rhythm          heart rate variability, ectopic runs, rhythm states
+  twelve_lead.py    12-lead         median beat, wave boundaries, intervals, axes, findings, features
+  diagnosis.py      12-lead         PTB-XL labels, one model per condition, age and sex
+  sleep.py          Sleep           apnea per minute, sleep stages
   config.py                         every fixed choice (window, filters, seeds, paths)
   cli.py                            the ecg-classify command
   study/
-    experiments.py  Results         the study stages; each writes one table
+    experiments.py  Results         the study stages on beats and rhythm; each writes one table
+    ptbxl.py        Results         the 12-lead stages (PTB-XL)
+    sleep.py        Results         the sleep stages (Apnea-ECG, MIT-BIH Polysomnographic)
     report.py       Results         figures and results/REPORT.md from those tables
     site.py         Website         docs/index.html from the same tables
 tests/              synthetic-ECG tests (no download needed): pytest
@@ -96,9 +122,10 @@ v0/                 the first version, unchanged
 ## Run the study
 
 ```bash
-ecg-classify study                   # everything (~1.5 GB download the first time; a few hours on a laptop CPU)
+ecg-classify study                   # everything (~3.5 GB download the first time; a few hours on a laptop CPU)
 ecg-classify study models final      # or some stages: datasets, models, external, tuning, protocols,
-                                     # sources, final, detection, conditions, rhythm, report, site
+                                     # sources, final, detection, conditions, rhythm, diagnosis,
+                                     # intervals, findings, age_sex, apnea, sleep_stages, report, site
 python run.py models                 # the same, without installing
 ```
 
@@ -143,6 +170,34 @@ Rhythm, on patients never seen in training:
 - S and F beats stay hard. Bundle-branch block beats too: with `template` features left bundle-branch block reaches F1 0.51 on DS2 but right bundle-branch block is not found at all, because each patient's block beats become their own reference. Only 2 to 3 training patients show each.
 - Linear discriminants, the classifier of de Chazal et al., reach 0.586 (binary) and 0.539 (4-class) on DS2 but rank below the choices on validation.
 
+
+12-lead ECGs, PTB-XL fold 10 (2,198 recordings of patients in no training fold), one gradient-boosted model per condition, 95% intervals from resampling patients:
+
+| Label group | Conditions | Macro AUROC |
+|---|---|---|
+| 5 main classes (normal, infarction, ST/T change, conduction disturbance, hypertrophy) | 5 | 0.929 (0.923-0.936) |
+| Diagnostic subclasses | 21 | 0.931 (0.921-0.939) |
+| Wave shape statements | 15 | 0.904 (0.891-0.915) |
+| Rhythm statements | 9 | 0.930 (0.888-0.962) |
+
+- For the 5 main classes the PTB-XL benchmark reports 0.930 for its best single deep network and 0.874 for its wavelet baseline [strodthoff2021]; these simple features and trees reach the same level. The other groups keep fewer conditions than the benchmark (those with at least 50 training and 5 test recordings), so they are not directly comparable.
+- Best found: complete left and right bundle-branch block (0.998), sinus tachycardia (0.994), premature ventricular complexes (0.986), atrial fibrillation (0.985), fascicular block (0.983), anterior infarction (0.967). Weakest: non-specific intraventricular conduction disturbance (0.766), atrial flutter (0.798, 7 test recordings), non-specific ST changes (0.829), abnormal QRS (0.822). Every condition is in `results/tables/diagnosis.csv`.
+- Measurements against GE's 12SL program (PTB-XL+), median absolute difference: QRS 4 ms, QT 6 ms, QTc 7 ms, PR 12 ms, QRS axis 5 degrees. Two commercial programs (Uni-G and 12SL) differ by 4, 6, 6, 4 ms and 2 degrees on the same recordings, so PR and the axes are the weakest points here.
+- Findings from those measurements against the cardiologists' statements: QRS of 120 ms or more finds 94% of complete bundle-branch blocks (specificity 95%); PR over 200 ms finds 78% of first-degree AV blocks (specificity 86%); QTc of 460 ms or more finds 9 of 11 long QT statements. PTB-XL does not state every finding, so positive predictive values are low for this package and for 12SL's own measurements alike.
+- Age from the ECG: off by 8.5 years on average (14.0 when guessing the median age). Sex: AUROC 0.87. A deep network trained on far more ECGs reached 6.9 years and 0.97 [attia2019].
+
+Sleep:
+
+| | Accuracy | Sensitivity | Specificity | Other |
+|---|---|---|---|---|
+| Apnea per minute, Apnea-ECG test set (35 people never used in training) | 88.5% | 78.9% | 94.5% | AUROC 0.946; apnea minutes per hour r = 0.94; all 35 people sorted right into 5 or more apnea minutes per hour or not |
+| Sleep stages (awake, non-REM, REM) per 30 s, MIT-BIH Polysomnographic, one person left out (16 people) | 59.7% | REM 12.9% | | kappa 0.26; always guessing non-REM gives 61.9% |
+
+- De Chazal et al. reported 89.4% of minutes right on the same test set with linear discriminants [dechazal2003]; this is close.
+- Sleep stages from heart rate alone are not reliable here and are reported only to show that.
+
+Not included, because no public ECG data with such labels was used to check them: stress, emotion, fatigue, blood potassium or glucose, blood pressure. WESAD [schmidt2018] has laboratory stress for 15 people and is the natural next step for stress.
+
 These tables were computed with scikit-learn 1.10, except the rows of `models.csv` from the earlier run. DS2 predictions missing from the cache were recomputed for `final`, so a few leaderboard values differ slightly from `models.csv`.
 
 ## Study design
@@ -166,12 +221,17 @@ A database was included only if it is **openly available**, has **beat-by-beat e
 | [MIT-BIH Arrhythmia](https://physionet.org/content/mitdb/1.0.0/) (mitdb) | 48 × 30 min, 47 subjects | 360 Hz | Main benchmark: DS1 (train) / DS2 (test) |
 | [St Petersburg INCART](https://physionet.org/content/incartdb/1.0.0/) (incartdb) | 75 × 30 min, 32 subjects, 12 leads | 257 Hz | Independent test and extra training data; rich in V beats |
 | [MIT-BIH Supraventricular](https://physionet.org/content/svdb/1.0.0/) (svdb) | 78 × 30 min | 128 Hz | Independent test and extra training data; rich in S beats |
+| [PTB-XL](https://physionet.org/content/ptb-xl/1.0.3/) | 21,799 × 10 s, 18,869 patients, 12 leads | 100 Hz used | 12-lead diagnoses; its own patient-wise folds |
+| [PTB-XL+](https://physionet.org/content/ptb-xl-plus/1.0.1/) | 12SL and Uni-G measurements of every PTB-XL recording | | Reference for the intervals |
+| [Apnea-ECG](https://physionet.org/content/apnea-ecg/1.0.0/) | 70 overnight recordings (35 learning, 35 test) | 100 Hz | Sleep apnea, a label every minute |
+| [MIT-BIH Polysomnographic](https://physionet.org/content/slpdb/1.0.0/) (slpdb) | 18 overnight recordings, 16 people | 250 Hz | Sleep stages every 30 s |
 
 Considered and not used:
 
 | Source | Why not |
 |---|---|
-| PTB-XL, Chapman-Shaoxing, PhysioNet/CinC 2017 | One label per 10–60 s recording (rhythm or diagnosis), not per beat: a different task |
+| Chapman-Shaoxing, PhysioNet/CinC 2017 and 2020-21 | One label per recording like PTB-XL; PTB-XL was used for that task because it has published patient-wise folds and a benchmark |
+| WESAD (stress) | Chest ECG with laboratory stress for 15 people; not added yet |
 | Kaggle "ECG Heartbeat Categorization" (derived from MIT-BIH/PTB) | Pre-cut beats without patient identifiers, so an inter-patient split is impossible |
 | AHA Database | Not openly available |
 | MIT-BIH Normal Sinus Rhythm | Almost no abnormal beats |
@@ -222,6 +282,12 @@ The key rule is that **no patient appears in both training and test data**, and 
 | `detection` | Does it still work without annotated beat positions? | Pan-Tompkins detection on every database, and the default classifier on DS2 with detected beats |
 | `conditions` | Can bundle-branch block beats be told apart? | 6 classes, 5 models x 4 feature sets, grouped CV on DS1, test on DS2 |
 | `rhythm` | Atrial fibrillation and rhythm states | AF detector trained on afdb (record-grouped CV), tested on MIT-BIH; rule-based states on DS2 against the rhythm annotations |
+| `diagnosis` | 12-lead conditions | PTB-XL folds 1-8 train, fold 9 chooses gradient boosting or logistic regression per group, fold 10 reports; patients never cross folds |
+| `intervals` | Are the measurements right? | PR, QRS, QT, QTc, heart rate and axes against 12SL on fold 10, with Uni-G against 12SL for scale |
+| `findings` | Do textbook rules on the measurements match the cardiologists? | Each rule against its PTB-XL statement on fold 10 |
+| `age_sex` | Age and sex from the ECG | Folds 1-8 train, fold 10 reports |
+| `apnea` | Sleep apnea per minute | Apnea-ECG: grouped CV on the 35 learning recordings, then the 35 test recordings |
+| `sleep_stages` | Sleep stages | MIT-BIH Polysomnographic, one person left out at a time |
 
 Metrics: sensitivity (Se), positive predictive value (+P), F1 per class, macro F1, balanced accuracy, specificity, and for the binary goal AUROC and AUPRC. Accuracy is reported but not used, because about 89% of beats are normal.
 
@@ -233,6 +299,9 @@ Metrics: sensitivity (Se), positive predictive value (+P), F1 per class, macro F
 - SVDB is sampled at 128 Hz; resampling to 360 Hz cannot restore the missing detail.
 - INCART has 75 records from 32 subjects, and the record-to-subject mapping is not published, so record-grouped folds inside INCART may share a subject.
 - The labels group many rhythms into a few classes. This is a methods comparison, not a diagnostic tool.
+- The 12-lead work uses PTB-XL's 100 Hz version, which limits interval precision to about 10 ms, and a single hospital's patients; the wave-boundary thresholds and the 24 ms T-end shift were set against 12SL on training folds, so "agreement with 12SL" is partly by design.
+- PTB-XL's statements are not complete (a recording with a slow rate may have no bradycardia statement), so specificity and +P of the findings are lower bounds.
+- Apnea-ECG holds mostly clear cases (severe apnea or none), which flatters the per-person result.
 
 - The default classifiers in [classifier.py](src/ecg_classification/classifier.py) are the study's choices; re-running `tuning` can change them, so update `DEFAULTS` from its result.
 - This is a research tool, not a medical device.

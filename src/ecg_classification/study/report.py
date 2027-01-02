@@ -345,6 +345,42 @@ def make_report():
                 "from the default classifier's beat labels and from the reference beat labels:",
                 "", md(states), ""]
 
+    tables = {n: read_table(n) for n in ["diagnosis_models", "diagnosis", "intervals", "findings",
+                                          "age_sex", "apnea", "sleep_stages"]}
+    if not tables["diagnosis_models"].empty:
+        out += ["## 11. 12-lead diagnoses (PTB-XL, folds 1-8 -> fold 10)", "",
+                "One yes/no model per condition on the 12-lead features. The model type of each "
+                "group is chosen on fold 9 (`chosen`); fold 10 is reported, with a 95% interval "
+                "from resampling fold-10 patients for the chosen model.", "",
+                md(tables["diagnosis_models"]), ""]
+    if not tables["diagnosis"].empty:
+        out += ["Every condition (chosen model, fold 10):", "",
+                md(tables["diagnosis"].sort_values(["group", "auroc"], ascending=[True, False])), ""]
+    if not tables["intervals"].empty:
+        out += ["## 12. 12-lead measurements against 12SL (fold 10)", "",
+                "Differences in ms (heart rate in beats per minute, axes in degrees). The Uni-G "
+                "rows compare two commercial programs on the same recordings, for scale.", "",
+                md(tables["intervals"]), ""]
+    if not tables["findings"].empty:
+        out += ["## 13. Textbook findings against the cardiologists' statements (fold 10)", "",
+                "The same rules applied to this package's measurements and to 12SL's. PTB-XL does "
+                "not state every finding (for example a slow rate without a bradycardia statement), "
+                "so the positive predictive values are low for both.", "",
+                md(tables["findings"]), ""]
+    if not tables["age_sex"].empty:
+        out += ["## 14. Age and sex from the ECG (fold 10)", "", md(tables["age_sex"]), ""]
+    if not tables["apnea"].empty:
+        out += ["## 15. Sleep apnea per minute (Apnea-ECG)", "",
+                "Trained on the 35 learning recordings, tested on the 35 test recordings of other "
+                "people. `per_hour_*`: apnea minutes per hour against the experts' count; "
+                "`recording_accuracy`: recordings sorted right into 5 or more apnea minutes per hour or not.",
+                "", md(tables["apnea"]), ""]
+    if not tables["sleep_stages"].empty:
+        out += ["## 16. Sleep stages (MIT-BIH Polysomnographic, one person left out at a time)", "",
+                "Awake, non-REM and REM from heart rate and respiration alone. Weak: accuracy below "
+                "always guessing the most common stage, kappa about 0.26.", "",
+                md(tables["sleep_stages"]), ""]
+
     out += ["## Reproducibility", ""]
     if rhos:
         out.append("- CV-to-test rank agreement (Spearman ρ): "

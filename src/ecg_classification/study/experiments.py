@@ -12,6 +12,9 @@
 9. conditions - six beat classes with left and right bundle-branch block, DS1 -> DS2
 10. rhythm    - atrial fibrillation (AF Database -> MIT-BIH) and rhythm states on DS2
 
+Stages beyond single-lead beats live in ptbxl.py (diagnosis, intervals, findings,
+age_sex: 12-lead ECGs of PTB-XL) and sleep.py (apnea, sleep_stages).
+
 Choosing a model uses only the *validation score*: the mean of the primary metric
 over three views that never touch DS2 - 5-fold CV on DS1 grouped by record, and
 the external INCART and SVDB databases. DS2 (21 unseen MIT-BIH patients) is

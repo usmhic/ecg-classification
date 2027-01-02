@@ -1,0 +1,16 @@
+finding,rule,measured_by,positives,recordings,se,sp,ppv
+long_qt,QTc (Bazett) 460 ms or more,this package,11,2198,0.8182,0.7901,0.0192
+long_qt,QTc (Bazett) 460 ms or more,12SL measurements,11,2198,0.6364,0.8615,0.0226
+first_degree_av_block,PR over 200 ms,this package,79,2198,0.7848,0.8589,0.1717
+first_degree_av_block,PR over 200 ms,12SL measurements,79,2198,0.7848,0.9377,0.3196
+wide_qrs,QRS 120 ms or more,this package,108,2198,0.9444,0.9512,0.5000
+wide_qrs,QRS 120 ms or more,12SL measurements,108,2198,0.7778,0.9675,0.5526
+left_axis_deviation,QRS axis below -30 degrees,this package,528,1244,0.3561,0.9930,0.9741
+left_axis_deviation,QRS axis below -30 degrees,12SL measurements,528,1244,0.2576,0.9944,0.9714
+right_axis_deviation,QRS axis above 90 degrees,this package,26,1244,0.8846,0.9836,0.5349
+right_axis_deviation,QRS axis above 90 degrees,12SL measurements,26,1244,0.8462,0.9992,0.9565
+low_voltage,QRS under 0.5 mV in every limb lead,this package,18,2198,0.3889,0.9803,0.1400
+bradycardia,heart rate under 60 per minute,this package,64,2198,0.9688,0.8463,0.1590
+bradycardia,heart rate under 60 per minute,12SL measurements,64,2198,0.9531,0.8608,0.1704
+tachycardia,heart rate over 100 per minute,this package,82,2198,0.9512,0.9617,0.4906
+tachycardia,heart rate over 100 per minute,12SL measurements,82,2198,0.9390,0.9910,0.8021

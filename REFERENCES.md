@@ -38,6 +38,21 @@ the same keys appear in the docstrings of the code.
 | Rhythm | Atrial fibrillation from the absence of regular P waves: consistency of the segment before each R peak | `af.p_consistency` | approach of [ladavich2015]; the consistency measure is this work |
 | Rhythm | Rhythm states from beat labels: bigeminy, trigeminy, ventricular and supraventricular runs, slow and fast heart rate, named as in the MIT-BIH rhythm annotations | `rhythm.beat_states` | [moody2001]; rules are this work |
 | Classifiers | Linear discriminants with equal class priors | `models.BalancedLDA` | [dechazal2004] |
+| 12-lead data | PTB-XL: 21,799 ten-second 12-lead ECGs of 18,869 patients, cardiologist SCP-ECG statements, patient-wise folds (1-8 train, 9 choose, 10 test) | `diagnosis.py` | [wagner2020], [goldberger2000] |
+| 12-lead data | PTB-XL+: 12SL and Uni-G measurements of every PTB-XL recording, used as reference and for scale | `study.ptbxl.run_intervals` | [strodthoff2023] |
+| 12-lead diagnosis | Median beat per lead from beats aligned on R peaks found on the 12-lead magnitude | `twelve_lead.median_beat` | [pan1985] for the peaks; median beat is standard practice |
+| 12-lead diagnosis | QRS onset and offset from the spatial velocity, T end by the tangent method, P wave before the QRS; thresholds set on training folds against 12SL | `twelve_lead.boundaries` | this work, checked against [strodthoff2023] |
+| 12-lead diagnosis | Heart-rate corrected QT: Bazett and Fridericia | `twelve_lead.measure` | [bazett1920], [fridericia1920] |
+| 12-lead diagnosis | Findings from measurements: QTc 460 ms or more, QRS 120 ms or more | `twelve_lead.FLAGS` | [rautaharju2009], [surawicz2009] |
+| 12-lead diagnosis | Findings from measurements: PR over 200 ms, axis below -30 or above 90 degrees, low limb-lead voltage, rate under 60 or over 100 | `twelve_lead.FLAGS` | usual textbook cut-offs (no single source) |
+| 12-lead diagnosis | Four label groups (5 superclasses, 23 subclasses, 19 form and 12 rhythm statements), one-vs-rest models, macro AUROC on fold 10 | `diagnosis.labels`, `diagnosis.Diagnoser` | [strodthoff2021] |
+| 12-lead diagnosis | Gradient-boosted trees or logistic regression per condition, chosen on fold 9 | `diagnosis.make_model` | [friedman2001], [ke2017], [hastie2009] |
+| 12-lead estimates | Age and sex estimated from the ECG | `diagnosis.AgeSex` | idea of [attia2019] (a deep network); features and trees are this work |
+| Sleep apnea | Apnea-ECG Database: 70 overnight single-lead ECGs (35 learning, 35 test), apnea label for every minute | `study.sleep` | [penzel2000], [goldberger2000] |
+| Sleep apnea | Minute features from RR intervals and ECG-derived respiration (R-peak amplitude); neighbouring minutes and 7-minute smoothing chosen by grouped CV | `sleep.py` | [dechazal2003]; band shares, trees and smoothing are this work |
+| Sleep stages | MIT-BIH Polysomnographic Database: 18 overnight recordings of 16 people, EEG-scored stage every 30 s | `study.sleep.run_sleep_stages` | [ichimaru1999], [goldberger2000] |
+| Sleep stages | Awake, non-REM or REM from the same heart-rate and respiration features, one person left out at a time | `sleep.SleepStager` | this work (weak, reported as such) |
+| Not included | Stress, emotion and similar states: not checked on public ECG data here; WESAD is a public laboratory stress set that could be used next | none | [schmidt2018] |
 | Recording summary | Heart rate variability from normal-to-normal intervals: SDNN, RMSSD, pNN50 | `rhythm.hrv` | [taskforce1996] |
 | Recording summary | Runs of consecutive ectopic beats (single, pairs, 3 or more) | `rhythm.ectopic_runs` | this work |
 | Evaluation | Se, +P and F1 per class; macro F1 | `evaluation.metrics` | [aami-ec57], [dechazal2004] |
@@ -66,6 +81,12 @@ turns them into figures.
 | Beat detection and the full pipeline | `detection` | `detection.csv`, `pipeline.csv` |
 | Bundle-branch block beats | `conditions` | `conditions.csv` |
 | Atrial fibrillation and rhythm states | `rhythm` | `af.csv`, `states.csv` |
+| 12-lead diagnoses | `diagnosis` | `diagnosis_models.csv`, `diagnosis.csv` |
+| 12-lead intervals against 12SL | `intervals` | `intervals.csv` |
+| Textbook findings against cardiologists' labels | `findings` | `findings.csv` |
+| Age and sex from the ECG | `age_sex` | `age_sex.csv` |
+| Sleep apnea | `apnea` | `apnea.csv` |
+| Sleep stages | `sleep_stages` | `sleep_stages.csv` |
 | Website | `site` | `docs/index.html` |
 | All figures and tables | `report` | `results/REPORT.md`, `results/figures/` |
 

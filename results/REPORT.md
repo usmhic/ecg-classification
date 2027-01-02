@@ -394,6 +394,147 @@ Rhythm states per beat on DS2, against the cardiologists' rhythm annotations, fr
 | af        | predicted     |              6902 |           11864 | 0.964 | 0.561 |
 | af        | reference     |              6902 |           11864 | 0.964 | 0.561 |
 
+## 11. 12-lead diagnoses (PTB-XL, folds 1-8 -> fold 10)
+
+One yes/no model per condition on the 12-lead features. The model type of each group is chosen on fold 9 (`chosen`); fold 10 is reported, with a 95% interval from resampling fold-10 patients for the chosen model.
+
+| group      | model               |   conditions |   fold9_macro_auroc |   fold10_macro_auroc |   ci_low |   ci_high | chosen   |
+|:-----------|:--------------------|-------------:|--------------------:|---------------------:|---------:|----------:|:---------|
+| superclass | Gradient Boosting   |            5 |               0.932 |                0.929 |    0.923 |     0.936 | True     |
+| superclass | Logistic Regression |            5 |               0.888 |                0.885 |  nan     |   nan     | False    |
+| subclass   | Gradient Boosting   |           21 |               0.915 |                0.931 |    0.921 |     0.939 | True     |
+| subclass   | Logistic Regression |           21 |               0.899 |                0.901 |  nan     |   nan     | False    |
+| form       | Gradient Boosting   |           15 |               0.903 |                0.904 |    0.891 |     0.915 | True     |
+| form       | Logistic Regression |           15 |               0.847 |                0.854 |  nan     |   nan     | False    |
+| rhythm     | Gradient Boosting   |            9 |               0.961 |                0.930 |    0.888 |     0.962 | True     |
+| rhythm     | Logistic Regression |            9 |               0.927 |                0.909 |  nan     |   nan     | False    |
+
+Every condition (chosen model, fold 10):
+
+| group      | code      | description                                                  |   train |   test |   auroc |   ci_low |   ci_high |
+|:-----------|:----------|:-------------------------------------------------------------|--------:|-------:|--------:|---------:|----------:|
+| form       | PVC       | ventricular premature complex                                |     915 |    114 |   0.986 |    0.980 |     0.990 |
+| form       | PAC       | atrial premature complex                                     |     318 |     40 |   0.963 |    0.949 |     0.974 |
+| form       | LPR       | prolonged PR interval                                        |     272 |     34 |   0.943 |    0.920 |     0.960 |
+| form       | INVT      | inverted T-waves                                             |     235 |     29 |   0.938 |    0.916 |     0.959 |
+| form       | VCLVH     | voltage criteria (QRS) for left ventricular hypertrophy      |     701 |     87 |   0.931 |    0.908 |     0.951 |
+| form       | DIG       | digitalis-effect                                             |     145 |     18 |   0.931 |    0.891 |     0.958 |
+| form       | NDT       | non-diagnostic T abnormalities                               |    1461 |    182 |   0.927 |    0.912 |     0.942 |
+| form       | LVOLT     | low QRS voltages in the frontal and horizontal leads         |     145 |     18 |   0.919 |    0.849 |     0.967 |
+| form       | LOWT      | low amplitude T-waves                                        |     350 |     44 |   0.907 |    0.877 |     0.931 |
+| form       | NT_       | non-specific T-wave changes                                  |     340 |     42 |   0.898 |    0.836 |     0.947 |
+| form       | STD_      | non-specific ST depression                                   |     807 |    101 |   0.875 |    0.848 |     0.901 |
+| form       | LNGQT     | long QT-interval                                             |      94 |     11 |   0.848 |    0.715 |     0.943 |
+| form       | QWAVE     | Q waves present                                              |     438 |     55 |   0.840 |    0.793 |     0.880 |
+| form       | NST_      | non-specific ST changes                                      |     615 |     77 |   0.829 |    0.788 |     0.861 |
+| form       | ABQRS     | abnormal QRS                                                 |    2683 |    322 |   0.822 |    0.795 |     0.850 |
+| rhythm     | STACH     | sinus tachycardia                                            |     661 |     82 |   0.995 |    0.991 |     0.997 |
+| rhythm     | AFIB      | atrial fibrillation                                          |    1211 |    152 |   0.985 |    0.966 |     0.995 |
+| rhythm     | PACE      | normal functioning artificial pacemaker                      |     237 |     28 |   0.979 |    0.956 |     0.995 |
+| rhythm     | SBRAD     | sinus bradycardia                                            |     509 |     64 |   0.959 |    0.936 |     0.976 |
+| rhythm     | SARRH     | sinus arrhythmia                                             |     618 |     77 |   0.956 |    0.942 |     0.968 |
+| rhythm     | BIGU      | bigeminal pattern (unknown origin, SV or Ventricular)        |      66 |      8 |   0.921 |    0.781 |     0.996 |
+| rhythm     | SR        | sinus rhythm                                                 |   13404 |   1674 |   0.916 |    0.902 |     0.935 |
+| rhythm     | SVARR     | supraventricular arrhythmia                                  |     128 |     14 |   0.862 |    0.695 |     0.973 |
+| rhythm     | AFLT      | atrial flutter                                               |      59 |      7 |   0.798 |    0.537 |     1.000 |
+| subclass   | CRBBB     | complete right bundle branch block                           |     432 |     54 |   0.998 |    0.996 |     0.999 |
+| subclass   | CLBBB     | complete left bundle branch block                            |     428 |     54 |   0.998 |    0.996 |     0.999 |
+| subclass   | LAFB/LPFB | left anterior or posterior fascicular block                  |    1437 |    179 |   0.983 |    0.977 |     0.988 |
+| subclass   | RAO/RAE   | right atrial overload/enlargement                            |      79 |     10 |   0.982 |    0.962 |     0.997 |
+| subclass   | IRBBB     | incomplete right bundle branch block                         |     894 |    112 |   0.975 |    0.965 |     0.982 |
+| subclass   | RVH       | right ventricular hypertrophy                                |     102 |     12 |   0.969 |    0.951 |     0.985 |
+| subclass   | AMI       | anterior myocardial infarction                               |    2466 |    306 |   0.967 |    0.959 |     0.975 |
+| subclass   | ISC_      | non-specific ischemic                                        |    1019 |    128 |   0.956 |    0.936 |     0.972 |
+| subclass   | LVH       | left ventricular hypertrophy                                 |    1708 |    214 |   0.955 |    0.944 |     0.967 |
+| subclass   | NORM      | normal ECG                                                   |    7596 |    963 |   0.949 |    0.940 |     0.957 |
+| subclass   | IMI       | inferior myocardial infarction                               |    2618 |    327 |   0.947 |    0.936 |     0.958 |
+| subclass   | _AVB      | AV block (first, second or third degree)                     |     658 |     82 |   0.942 |    0.928 |     0.958 |
+| subclass   | ISCA      | ischemia in anterior leads                                   |     756 |     93 |   0.940 |    0.926 |     0.955 |
+| subclass   | ISCI      | ischemia in inferior leads                                   |     318 |     40 |   0.934 |    0.906 |     0.959 |
+| subclass   | ILBBB     | incomplete left bundle branch block                          |      62 |      8 |   0.914 |    0.790 |     0.981 |
+| subclass   | STTC      | ST/T change                                                  |    1792 |    222 |   0.905 |    0.888 |     0.920 |
+| subclass   | WPW       | Wolf-Parkinson-White syndrome                                |      64 |      8 |   0.903 |    0.793 |     0.983 |
+| subclass   | LMI       | lateral myocardial infarction                                |     161 |     20 |   0.896 |    0.815 |     0.957 |
+| subclass   | LAO/LAE   | left atrial overload/enlargement                             |     341 |     42 |   0.849 |    0.805 |     0.900 |
+| subclass   | NST_      | non-specific ST changes                                      |     615 |     77 |   0.829 |    0.788 |     0.861 |
+| subclass   | IVCD      | non-specific intraventricular conduction disturbance (block) |     630 |     79 |   0.766 |    0.699 |     0.824 |
+| superclass | NORM      | normal ECG                                                   |    7596 |    963 |   0.949 |    0.940 |     0.957 |
+| superclass | STTC      | ST/T change                                                  |    4186 |    521 |   0.935 |    0.924 |     0.945 |
+| superclass | MI        | myocardial infarction                                        |    4379 |    550 |   0.934 |    0.922 |     0.944 |
+| superclass | CD        | conduction disturbance                                       |    3907 |    496 |   0.917 |    0.904 |     0.931 |
+| superclass | HYP       | hypertrophy                                                  |    2119 |    262 |   0.911 |    0.893 |     0.932 |
+
+## 12. 12-lead measurements against 12SL (fold 10)
+
+Differences in ms (heart rate in beats per minute, axes in degrees). The Uni-G rows compare two commercial programs on the same recordings, for scale.
+
+| measurement   | compared             |    n |   bias |    mae |   median_abs_error |   within_20 |     r |
+|:--------------|:---------------------|-----:|-------:|-------:|-------------------:|------------:|------:|
+| pr            | this package vs 12SL | 1990 | -3.922 | 17.377 |             12.000 |       0.793 | 0.672 |
+| pr            | Uni-G vs 12SL        | 2004 | -3.611 |  8.144 |              4.000 |       0.920 | 0.871 |
+| qrs           | this package vs 12SL | 2198 |  1.677 |  8.134 |              4.000 |       0.963 | 0.584 |
+| qrs           | Uni-G vs 12SL        | 2198 |  1.734 |  5.172 |              4.000 |       0.985 | 0.885 |
+| qt            | this package vs 12SL | 2198 |  4.873 | 15.166 |              6.000 |       0.881 | 0.696 |
+| qt            | Uni-G vs 12SL        | 2198 | -0.175 |  9.050 |              6.000 |       0.925 | 0.904 |
+| qtc_bazett    | this package vs 12SL | 2198 |  7.168 | 17.512 |              6.875 |       0.849 | 0.592 |
+| qtc_bazett    | Uni-G vs 12SL        | 2198 | -1.269 | 10.419 |              6.000 |       0.900 | 0.811 |
+| hr            | this package vs 12SL | 2198 |  0.288 |  0.649 |              0.290 |       0.997 | 0.983 |
+| hr            | Uni-G vs 12SL        | 2198 | -0.414 |  0.507 |              0.000 |       1.000 | 0.999 |
+| qrs_axis      | this package vs 12SL | 2198 | -1.790 |  8.276 |              5.169 |       0.934 | 0.940 |
+| qrs_axis      | Uni-G vs 12SL        | 2198 |  0.376 |  3.143 |              2.000 |       0.985 | 0.979 |
+| t_axis        | this package vs 12SL | 2198 |  0.744 | 11.584 |              6.511 |       0.860 | 0.933 |
+| t_axis        | Uni-G vs 12SL        | 2198 | -0.311 |  8.549 |              4.000 |       0.924 | 0.946 |
+
+## 13. Textbook findings against the cardiologists' statements (fold 10)
+
+The same rules applied to this package's measurements and to 12SL's. PTB-XL does not state every finding (for example a slow rate without a bradycardia statement), so the positive predictive values are low for both.
+
+| finding               | rule                                | measured_by       |   positives |   recordings |    se |    sp |   ppv |
+|:----------------------|:------------------------------------|:------------------|------------:|-------------:|------:|------:|------:|
+| long_qt               | QTc (Bazett) 460 ms or more         | this package      |          11 |         2198 | 0.818 | 0.790 | 0.019 |
+| long_qt               | QTc (Bazett) 460 ms or more         | 12SL measurements |          11 |         2198 | 0.636 | 0.862 | 0.023 |
+| first_degree_av_block | PR over 200 ms                      | this package      |          79 |         2198 | 0.785 | 0.859 | 0.172 |
+| first_degree_av_block | PR over 200 ms                      | 12SL measurements |          79 |         2198 | 0.785 | 0.938 | 0.320 |
+| wide_qrs              | QRS 120 ms or more                  | this package      |         108 |         2198 | 0.944 | 0.951 | 0.500 |
+| wide_qrs              | QRS 120 ms or more                  | 12SL measurements |         108 |         2198 | 0.778 | 0.968 | 0.553 |
+| left_axis_deviation   | QRS axis below -30 degrees          | this package      |         528 |         1244 | 0.356 | 0.993 | 0.974 |
+| left_axis_deviation   | QRS axis below -30 degrees          | 12SL measurements |         528 |         1244 | 0.258 | 0.994 | 0.971 |
+| right_axis_deviation  | QRS axis above 90 degrees           | this package      |          26 |         1244 | 0.885 | 0.984 | 0.535 |
+| right_axis_deviation  | QRS axis above 90 degrees           | 12SL measurements |          26 |         1244 | 0.846 | 0.999 | 0.957 |
+| low_voltage           | QRS under 0.5 mV in every limb lead | this package      |          18 |         2198 | 0.389 | 0.980 | 0.140 |
+| bradycardia           | heart rate under 60 per minute      | this package      |          64 |         2198 | 0.969 | 0.846 | 0.159 |
+| bradycardia           | heart rate under 60 per minute      | 12SL measurements |          64 |         2198 | 0.953 | 0.861 | 0.170 |
+| tachycardia           | heart rate over 100 per minute      | this package      |          82 |         2198 | 0.951 | 0.962 | 0.491 |
+| tachycardia           | heart rate over 100 per minute      | 12SL measurements |          82 |         2198 | 0.939 | 0.991 | 0.802 |
+
+## 14. Age and sex from the ECG (fold 10)
+
+| target   | metric                      |   value |   baseline |   recordings |
+|:---------|:----------------------------|--------:|-----------:|-------------:|
+| age      | mean absolute error (years) |   8.550 |     14.033 |         2164 |
+| age      | correlation                 |   0.789 |      0.000 |         2164 |
+| sex      | AUROC                       |   0.871 |      0.500 |         2198 |
+
+## 15. Sleep apnea per minute (Apnea-ECG)
+
+Trained on the 35 learning recordings, tested on the 35 test recordings of other people. `per_hour_*`: apnea minutes per hour against the experts' count; `recording_accuracy`: recordings sorted right into 5 or more apnea minutes per hour or not.
+
+| evaluation               |   recordings |   minutes |   apnea_minutes |   accuracy |    se |    sp |   auroc |   per_hour_r |   per_hour_mae |   apnea_recordings |   recording_accuracy |
+|:-------------------------|-------------:|----------:|----------------:|-----------:|------:|------:|--------:|-------------:|---------------:|-------------------:|---------------------:|
+| learning set, grouped CV |           35 |     17045 |            6514 |      0.846 | 0.715 | 0.927 |   0.915 |        0.852 |          6.856 |                 23 |                0.914 |
+| test set (other people)  |           35 |     17268 |            6550 |      0.885 | 0.788 | 0.945 |   0.947 |        0.939 |          4.510 |                 23 |                1.000 |
+
+## 16. Sleep stages (MIT-BIH Polysomnographic, one person left out at a time)
+
+Awake, non-REM and REM from heart rate and respiration alone. Weak: accuracy below always guessing the most common stage, kappa about 0.26.
+
+| stage   |   epochs |   accuracy |   balanced_accuracy |   kappa |   majority_class_accuracy |      se |     ppv |      f1 |
+|:--------|---------:|-----------:|--------------------:|--------:|--------------------------:|--------:|--------:|--------:|
+| all     |     8645 |      0.597 |               0.468 |   0.261 |                     0.619 | nan     | nan     | nan     |
+| wake    |     2767 |    nan     |             nan     | nan     |                   nan     |   0.671 |   0.517 |   0.584 |
+| non-REM |     5349 |    nan     |             nan     | nan     |                   nan     |   0.604 |   0.730 |   0.661 |
+| REM     |      529 |    nan     |             nan     | nan     |                   nan     |   0.129 |   0.110 |   0.119 |
+
 ## Reproducibility
 
 - CV-to-test rank agreement (Spearman ρ): Binary (Normal vs Abnormal) 0.72, AAMI 4-class (N, S, V, F) 0.78
