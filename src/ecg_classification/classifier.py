@@ -25,13 +25,14 @@ from .models import fit, make_model
 from .preprocessing import preprocess
 from .rhythm import ectopic_runs, hrv
 
-# Default configuration per goal: the best validation score in the study (mean of
-# record-grouped CV on MIT-BIH DS1 and tests on INCART and SVDB; see
-# study.experiments.validation_scores and results/tables/external.csv). Selection
-# never looks at DS2. These are untuned; the `tuning` stage may change them.
+# Default configuration per goal: the study's final choice (study.experiments.selected),
+# the best validation score after tuning (mean of record-grouped CV on MIT-BIH DS1
+# and tests on INCART and SVDB; results/tables/tuning.csv). Selection never looks
+# at DS2, so a configuration that happens to score higher on DS2 is not picked.
 DEFAULTS = {
-    "aami4": {"model": "Gradient Boosting", "feature_set": "rr+wavelet"},
-    "binary": {"model": "Logistic Regression", "feature_set": "rr"},
+    "aami4": {"model": "Gradient Boosting", "feature_set": "rr+wavelet",
+              "params": {"learning_rate": 0.1, "max_leaf_nodes": 15}},
+    "binary": {"model": "KNN", "feature_set": "rr", "params": {"n_neighbors": 31}},
 }
 
 
@@ -108,9 +109,10 @@ class BeatClassifier:
         if task not in TASKS:
             raise ValueError(f"task must be one of {list(TASKS)}")
         self.task = task
+        default = DEFAULTS[task] if model is None and feature_set is None else {}
         self.model_name = model or DEFAULTS[task]["model"]
         self.feature_set = feature_set or DEFAULTS[task]["feature_set"]
-        self.params = params or {}
+        self.params = params if params is not None else default.get("params", {})
         if self.feature_set not in ALL_SETS:
             raise ValueError(f"feature_set must be one of {list(ALL_SETS)}")
         self.classes = CLASSES[task]

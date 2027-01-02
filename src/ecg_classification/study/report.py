@@ -224,11 +224,15 @@ def make_report():
         out += ["## Headline", ""]
         for task in TASKS:
             m = PRIMARY_METRIC[task]
-            row = board[(board.task == task) & board.model.str.endswith("tuned")].iloc[0]
-            base = board[(board.task == task) & board.model.str.startswith("v0 baseline")].iloc[0]
-            out.append(f"- **{TASK_TITLE[task]}** - best model: **{row.model.removesuffix(' tuned')}** "
-                       f"(tuned), {METRIC_TITLE[m]} on unseen DS2 patients = **{row.value:.3f}** "
-                       f"(95% CI {row.ci_low:.3f}-{row.ci_high:.3f}); v0 baseline = {base.value:.3f}.")
+            df = board[board.task == task]
+            row = df[df.model.str.endswith("tuned")].iloc[0]
+            base = df[df.model.str.startswith("v0 baseline")].iloc[0]
+            top = df.sort_values("value", ascending=False).iloc[0]
+            choice = row.model.removesuffix(" tuned")
+            out.append(f"- **{TASK_TITLE[task]}**: the study's choice, **{choice}** "
+                       f"(tuned, chosen without DS2), scores {METRIC_TITLE[m]} **{row.value:.3f}** on unseen "
+                       f"DS2 patients (95% CI {row.ci_low:.3f}-{row.ci_high:.3f}). The highest DS2 score is "
+                       f"{top.model} at {top.value:.3f}; the v0 baseline scores {base.value:.3f}.")
         out.append("")
 
     if not datasets.empty:

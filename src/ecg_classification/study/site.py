@@ -151,8 +151,8 @@ def results_html():
                         f"<code>{esc(d.feature_set.iloc[0])}</code></td>"
                         f"<td class=n>{d.loc['detected', metric]:.3f}</td>"
                         f"<td class=n>{d.loc['annotated', metric]:.3f}</td></tr>")
-        parts.append('<div class="card"><h3>The detector costs almost nothing</h3>'
-                     '<p>Default classifiers on the 21 DS2 patients never seen in training. '
+        parts.append('<div class="card"><h3>The detector costs little</h3>'
+                     '<p>The study\'s chosen classifiers on the 21 DS2 patients never seen in training. '
                      'Binary: Abnormal F1. 4-class: macro F1.</p>'
                      '<div class="scroll"><table><thead><tr><th>Goal</th><th>Default</th>'
                      '<th>Detected beats</th><th>Annotated beats</th></tr></thead><tbody>'

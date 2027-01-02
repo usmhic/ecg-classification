@@ -1,0 +1,26 @@
+task,model,params,metric,value,ci_low,ci_high
+binary,KNN [rr] tuned,"{""n_neighbors"": 31}",accuracy,0.9135,0.8583,0.9653
+binary,KNN [rr] tuned,"{""n_neighbors"": 31}",balanced_accuracy,0.8049,0.6950,0.9489
+binary,KNN [rr] tuned,"{""n_neighbors"": 31}",macro_f1,0.7927,0.7060,0.8855
+binary,KNN [rr] tuned,"{""n_neighbors"": 31}",se_normal,0.9452,0.8998,0.9838
+binary,KNN [rr] tuned,"{""n_neighbors"": 31}",ppv_normal,0.9568,0.9022,0.9956
+binary,KNN [rr] tuned,"{""n_neighbors"": 31}",f1_normal,0.9510,0.9170,0.9809
+binary,KNN [rr] tuned,"{""n_neighbors"": 31}",se_abnormal,0.6645,0.4287,0.9397
+binary,KNN [rr] tuned,"{""n_neighbors"": 31}",ppv_abnormal,0.6070,0.4109,0.8206
+binary,KNN [rr] tuned,"{""n_neighbors"": 31}",f1_abnormal,0.6345,0.4760,0.7912
+binary,KNN [rr] tuned,"{""n_neighbors"": 31}",specificity,0.9452,0.8998,0.9838
+aami4,Gradient Boosting [rr+wavelet] tuned,"{""learning_rate"": 0.1, ""max_leaf_nodes"": 15}",accuracy,0.8531,0.7085,0.9659
+aami4,Gradient Boosting [rr+wavelet] tuned,"{""learning_rate"": 0.1, ""max_leaf_nodes"": 15}",balanced_accuracy,0.5290,0.4778,0.7057
+aami4,Gradient Boosting [rr+wavelet] tuned,"{""learning_rate"": 0.1, ""max_leaf_nodes"": 15}",macro_f1,0.4532,0.3600,0.5912
+aami4,Gradient Boosting [rr+wavelet] tuned,"{""learning_rate"": 0.1, ""max_leaf_nodes"": 15}",se_n,0.8812,0.7263,0.9778
+aami4,Gradient Boosting [rr+wavelet] tuned,"{""learning_rate"": 0.1, ""max_leaf_nodes"": 15}",ppv_n,0.9597,0.8889,0.9975
+aami4,Gradient Boosting [rr+wavelet] tuned,"{""learning_rate"": 0.1, ""max_leaf_nodes"": 15}",f1_n,0.9188,0.8243,0.9820
+aami4,Gradient Boosting [rr+wavelet] tuned,"{""learning_rate"": 0.1, ""max_leaf_nodes"": 15}",se_s,0.1505,0.0235,0.8082
+aami4,Gradient Boosting [rr+wavelet] tuned,"{""learning_rate"": 0.1, ""max_leaf_nodes"": 15}",ppv_s,0.2607,0.0610,0.4400
+aami4,Gradient Boosting [rr+wavelet] tuned,"{""learning_rate"": 0.1, ""max_leaf_nodes"": 15}",f1_s,0.1908,0.0351,0.5000
+aami4,Gradient Boosting [rr+wavelet] tuned,"{""learning_rate"": 0.1, ""max_leaf_nodes"": 15}",se_v,0.9628,0.9234,0.9796
+aami4,Gradient Boosting [rr+wavelet] tuned,"{""learning_rate"": 0.1, ""max_leaf_nodes"": 15}",ppv_v,0.4974,0.2020,0.9682
+aami4,Gradient Boosting [rr+wavelet] tuned,"{""learning_rate"": 0.1, ""max_leaf_nodes"": 15}",f1_v,0.6560,0.3339,0.9662
+aami4,Gradient Boosting [rr+wavelet] tuned,"{""learning_rate"": 0.1, ""max_leaf_nodes"": 15}",se_f,0.1214,0.0000,0.3846
+aami4,Gradient Boosting [rr+wavelet] tuned,"{""learning_rate"": 0.1, ""max_leaf_nodes"": 15}",ppv_f,0.0295,0.0000,0.4498
+aami4,Gradient Boosting [rr+wavelet] tuned,"{""learning_rate"": 0.1, ""max_leaf_nodes"": 15}",f1_f,0.0475,0.0000,0.1810

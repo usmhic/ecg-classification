@@ -1,0 +1,23 @@
+task,metric,model,value,ci_low,ci_high,p_vs_best
+binary,f1_abnormal,Logistic Regression [rr],0.7145,0.5094,0.8515,0.3890
+binary,f1_abnormal,KNN [rr],0.5825,0.4043,0.7579,0.0000
+binary,f1_abnormal,Gradient Boosting [all],0.4900,0.3189,0.7070,0.0020
+binary,f1_abnormal,Random Forest [rr+morphology],0.4731,0.3226,0.6652,0.0000
+binary,f1_abnormal,MLP [rr],0.4996,0.2907,0.6986,0.0000
+binary,f1_abnormal,SVM (RBF) [rr],0.6812,0.4936,0.8001,0.2720
+binary,f1_abnormal,Decision Tree [rr+amplitude],0.4840,0.3249,0.6813,0.0000
+binary,f1_abnormal,1D CNN [waveform+rr],0.5438,0.3572,0.7479,0.0060
+binary,f1_abnormal,Naive Bayes [rr+amplitude],0.4480,0.2022,0.6614,0.0000
+binary,f1_abnormal,v0 baseline: Logistic Regression [v0],0.7295,0.5601,0.8824,
+binary,f1_abnormal,KNN [rr] tuned,0.6345,0.4760,0.7912,0.0160
+aami4,macro_f1,Gradient Boosting [rr+wavelet],0.4538,0.3627,0.5874,0.2200
+aami4,macro_f1,MLP [rr+amplitude],0.5332,0.4674,0.5746,0.3580
+aami4,macro_f1,Random Forest [rr+morphology],0.4166,0.3298,0.5269,0.0350
+aami4,macro_f1,Logistic Regression [rr+amplitude],0.5110,0.4342,0.5784,0.3640
+aami4,macro_f1,SVM (RBF) [rr+amplitude],0.5538,0.4371,0.6023,
+aami4,macro_f1,KNN [rr],0.4175,0.3507,0.4852,0.0280
+aami4,macro_f1,Decision Tree [v0],0.4270,0.3473,0.4825,0.0010
+aami4,macro_f1,Naive Bayes [rr+amplitude],0.3683,0.2895,0.4310,0.0010
+aami4,macro_f1,1D CNN [waveform+rr],0.3862,0.3109,0.4773,0.0000
+aami4,macro_f1,v0 baseline: Logistic Regression [v0],0.5214,0.4575,0.5715,0.3070
+aami4,macro_f1,Gradient Boosting [rr+wavelet] tuned,0.4532,0.3600,0.5912,0.2120

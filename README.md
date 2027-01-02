@@ -6,7 +6,7 @@ A Python package that labels every heartbeat of a single-lead ECG with its AAMI 
 - **Pipeline:** filtering, Pan-Tompkins R-peak detection, beat segmentation, RR and morphology features, and a classifier, so it works on recordings without annotations.
 - **Study:** 3 public databases, 9 feature sets, 9 models, and evaluation that keeps patients separate between training and testing.
 - **Sources:** [REFERENCES.md](REFERENCES.md) maps every step to the paper it comes from and the module that implements it; BibTeX in [docs/references.bib](docs/references.bib).
-- **Results:** [results/REPORT.md](results/REPORT.md) (generated). **Previous version:** [v0/](v0/) (the original notebook and presentation).
+- **Results:** [results/REPORT.md](results/REPORT.md) (generated). **Website:** [docs/index.html](docs/index.html), built by `ecg-classify study site`. **Previous version:** [v0/](v0/) (the original notebook and presentation).
 
 ## Install
 
@@ -26,6 +26,7 @@ From the command line:
 ecg-classify train --task aami4 --out model.joblib        # downloads MIT-BIH (~100 MB), trains on DS1
 ecg-classify predict path/to/record --model model.joblib  # a WFDB record (path without extension)
 ecg-classify predict ecg.csv --fs 250 --out beats.csv     # or a one-column CSV / .npy signal in mV
+ecg-classify evaluate path/to/record --model model.joblib # compare with the record's own annotations
 ```
 
 From Python:
@@ -42,14 +43,18 @@ result.to_csv("beats.csv")                   # time, RR interval and class of ev
 `predict` prints the count and share of each class, for example for MIT-BIH record 233, a patient never seen in training:
 
 ```
-3075 beats, mean heart rate 102 bpm
-  N           1047   34.0%  normal or bundle-branch block
+3075 beats in 30.1 min, mean heart rate 102 bpm
+  N            971   31.6%  normal or bundle-branch block
   S              1    0.0%  supraventricular ectopic
-  V            846   27.5%  ventricular ectopic
-  F           1181   38.4%  fusion
+  V            840   27.3%  ventricular ectopic
+  F           1263   41.1%  fusion
+Heart rate variability (normal beats): SDNN 14 ms, RMSSD 18 ms, pNN50 0.9%
+S beats: 1 single, 0 pairs, 0 runs of 3 or more (longest 1)
+V beats: 710 single, 56 pairs, 6 runs of 3 or more (longest 3)
+F beats: 321 single, 119 pairs, 167 runs of 3 or more (longest 20)
 ```
 
-The cardiologists' annotations for that record are 2,230 N, 831 V, 11 F and 7 S: the V beats are found, but many normal beats are called fusion. Results on unseen patients vary a lot from one patient to the next (see below).
+The cardiologists' annotations for that record are 2,230 N, 831 V, 11 F and 7 S: the V beats are found, but many normal beats are called fusion, which also makes the heart rate variability unreliable here. Results on unseen patients vary a lot from one patient to the next (see below).
 
 ## Layout
 
@@ -66,11 +71,13 @@ src/ecg_classification/
   models.py, cnn.py Classifiers     the 9 classifiers and a shared training helper
   evaluation.py     Evaluation      metrics, record-level bootstrap confidence intervals
   classifier.py     Pipeline        BeatClassifier: raw ECG in, one label per beat out
+  rhythm.py         Summary         heart rate variability, runs of ectopic beats
   config.py                         every fixed choice (window, filters, seeds, paths)
   cli.py                            the ecg-classify command
   study/
     experiments.py  Results         the study stages; each writes one table
     report.py       Results         figures and results/REPORT.md from those tables
+    site.py         Website         docs/index.html from the same tables
 tests/              synthetic-ECG tests (no download needed): pytest
 results/            tables/ (raw numbers), figures/, REPORT.md
 REFERENCES.md       method -> paper -> module
@@ -82,15 +89,15 @@ v0/                 the first version, unchanged
 ```bash
 ecg-classify study                   # everything (~1.5 GB download the first time; a few hours on a laptop CPU)
 ecg-classify study models final      # or some stages: datasets, models, external, tuning,
-                                     # protocols, sources, final, detection, report
+                                     # protocols, sources, final, detection, report, site
 python run.py models                 # the same, without installing
 ```
 
 Downloads go to `data/raw/`, extracted beats and predictions to `data/cache/`; both are git-ignored and rebuilt when missing (set `ECG_DATA_DIR` to put them elsewhere). If physionet.org cannot be reached, the download falls back to PhysioNet's open-data mirror on AWS. Stages `models` and `external` resume where they stopped. `ecg-classify study report` only re-draws the figures and the report from `results/tables/`.
 
-## Results so far
+## Results
 
-Committed tables: `datasets`, `models`, `external` and `detection`. The stages `tuning`, `protocols`, `sources` and `final` have not been run yet, so the report leaves them out.
+Every stage of the study has been run; all tables are in `results/tables/` and the figures in [results/REPORT.md](results/REPORT.md).
 
 | Pan-Tompkins detection (150 ms window) | Records | Sensitivity | +P |
 |---|---|---|---|
@@ -98,14 +105,19 @@ Committed tables: `datasets`, `models`, `external` and `detection`. The stages `
 | St Petersburg INCART (lead II) | 75 | 98.47% | 98.94% |
 | MIT-BIH Supraventricular | 78 | 99.91% | 99.31% |
 
-Default classifiers on DS2 (21 patients never seen in training), chosen by the validation score (cross-validation on DS1 plus the INCART and SVDB databases, never DS2):
+On DS2 (21 patients never seen in training), with 95% intervals from resampling whole patients:
 
-| Goal | Default | Beats from the detector | Beats from the annotations |
+| Goal | The study's choice (tuned, chosen without DS2) | Score | Highest on DS2 |
 |---|---|---|---|
-| Binary, Abnormal F1 | Logistic Regression, `rr` features | 0.713 | 0.715 |
-| AAMI 4-class, macro F1 | Gradient Boosting, `rr+wavelet` features | 0.457 | 0.454 |
+| Binary, Abnormal F1 | KNN (31 neighbours), `rr` features | 0.634 (0.476-0.791) | v0 Logistic Regression, 0.730 |
+| AAMI 4-class, macro F1 | Gradient Boosting, `rr+wavelet` features | 0.453 (0.360-0.591) | SVM, `rr+amplitude`, 0.554 |
 
-The detector costs almost nothing. The 4-class goal is much harder: V beats are found well, S and F beats poorly. Choosing by cross-validation on DS1 alone would have picked Gradient Boosting for the binary goal too, with Abnormal F1 0.457 on DS2; the external databases gave the better choice. Details in [results/REPORT.md](results/REPORT.md).
+- The choice is made by the validation score, never by DS2, so it is not the model with the highest DS2 score. The intervals are wide and overlap: patients differ a lot, and 21 of them cannot separate most models.
+- With beats from the detector instead of the annotations, the choices score 0.619 (binary) and 0.452 (4-class): the detector costs little.
+- A random beat split, where one patient's beats land in both training and test, overstates 4-class macro F1 by 0.2 to 0.5 (`protocols`).
+- The 4-class goal is hard: V beats are found well, S and F beats poorly.
+
+These tables were computed with scikit-learn 1.10, except `models.csv`, which comes from the earlier run. DS2 predictions missing from the cache were recomputed for `final`, so a few leaderboard values differ slightly from `models.csv` (for example MLP `rr+amplitude`: 0.533 vs 0.548).
 
 ## Study design
 
@@ -191,7 +203,7 @@ Metrics: sensitivity (Se), positive predictive value (+P), F1 per class, macro F
 - INCART has 75 records from 32 subjects, and the record-to-subject mapping is not published, so record-grouped folds inside INCART may share a subject.
 - The labels group many rhythms into a few classes. This is a methods comparison, not a diagnostic tool.
 
-- The default classifiers are chosen before tuning. After the `tuning` stage, update `DEFAULTS` in [classifier.py](src/ecg_classification/classifier.py) from its result.
+- The default classifiers in [classifier.py](src/ecg_classification/classifier.py) are the study's choices; re-running `tuning` can change them, so update `DEFAULTS` from its result.
 - This is a research tool, not a medical device.
 
 ## References

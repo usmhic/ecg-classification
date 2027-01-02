@@ -1,5 +1,5 @@
 task,model,feature_set,beats,missed_beats,extra_detections,accuracy,balanced_accuracy,macro_f1,se_normal,ppv_normal,f1_normal,se_abnormal,ppv_abnormal,f1_abnormal,specificity,se_n,ppv_n,f1_n,se_s,ppv_s,f1_s,se_v,ppv_v,f1_v,se_f,ppv_f,f1_f
-binary,Logistic Regression,rr,detected,123,71,0.9235,0.8890,0.8341,0.9334,0.9794,0.9559,0.8446,0.6158,0.7123,0.9334,,,,,,,,,,,,
-binary,Logistic Regression,rr,annotated,0,0,0.9239,0.8885,0.8353,0.9342,0.9790,0.9561,0.8428,0.6201,0.7145,0.9342,,,,,,,,,,,,
-aami4,Gradient Boosting,rr+wavelet,detected,123,71,0.8562,0.5327,0.4541,,,,,,,,0.8843,0.9603,0.9207,0.1527,0.2528,0.1904,0.9652,0.4867,0.6471,0.1286,0.0375,0.0581
-aami4,Gradient Boosting,rr+wavelet,annotated,0,0,0.8565,0.5294,0.4538,,,,,,,,0.8852,0.9601,0.9211,0.1527,0.2552,0.1911,0.9581,0.4900,0.6484,0.1214,0.0353,0.0547
+binary,KNN,rr,detected,123,71,0.9096,0.7982,0.7838,0.9418,0.9557,0.9487,0.6546,0.5869,0.6189,0.9418,,,,,,,,,,,,
+binary,KNN,rr,annotated,0,0,0.9135,0.8049,0.7927,0.9452,0.9568,0.9510,0.6645,0.6070,0.6345,0.9452,,,,,,,,,,,,
+aami4,Gradient Boosting,rr+wavelet,detected,123,71,0.8528,0.5296,0.4517,,,,,,,,0.8804,0.9599,0.9184,0.1476,0.2559,0.1872,0.9697,0.4936,0.6542,0.1207,0.0293,0.0472
+aami4,Gradient Boosting,rr+wavelet,annotated,0,0,0.8531,0.5290,0.4532,,,,,,,,0.8812,0.9597,0.9188,0.1505,0.2607,0.1908,0.9628,0.4974,0.6560,0.1214,0.0295,0.0475
