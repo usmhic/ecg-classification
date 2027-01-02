@@ -29,5 +29,8 @@ ecg-classify = "ecg_classification.cli:main"
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.package-data]
+"ecg_classification.study" = ["site_template.html"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]

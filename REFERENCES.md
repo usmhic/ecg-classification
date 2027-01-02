@@ -31,6 +31,8 @@ the same keys appear in the docstrings of the code.
 | Classifiers | Multilayer perceptron, trained with Adam | `models.make_model` | [hastie2009], [kingma2015] |
 | Classifiers | 1D CNN on the raw beat (batch normalisation, Adam) | `cnn.CNNClassifier` | [kiranyaz2016], [ioffe2015], [kingma2015] |
 | Classifiers | Class-balanced sample weights, at most 20,000 training beats per class | `models.fit`, `classifier.capped` | this work |
+| Recording summary | Heart rate variability from normal-to-normal intervals: SDNN, RMSSD, pNN50 | `rhythm.hrv` | [taskforce1996] |
+| Recording summary | Runs of consecutive ectopic beats (single, pairs, 3 or more) | `rhythm.ectopic_runs` | this work |
 | Evaluation | Se, +P and F1 per class; macro F1 | `evaluation.metrics` | [aami-ec57], [dechazal2004] |
 | Evaluation | Inter-patient vs intra-patient protocols | `study.experiments.run_protocols` | [luz2016], [dechazal2004] |
 | Evaluation | 95% confidence intervals by resampling whole records | `evaluation.bootstrap` | [field2007] |

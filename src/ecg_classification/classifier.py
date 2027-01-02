@@ -23,6 +23,7 @@ from .features import ALL_SETS, build
 from .labels import CLASSES, DESCRIPTIONS, TASKS
 from .models import fit, make_model
 from .preprocessing import preprocess
+from .rhythm import ectopic_runs, hrv
 
 # Default configuration per goal: the best validation score in the study (mean of
 # record-grouped CV on MIT-BIH DS1 and tests on INCART and SVDB; see
@@ -56,14 +57,17 @@ class RecordingResult:
     classes: list
 
     def summary(self):
-        """Beat count and share per class, and the mean heart rate."""
+        """Beats per class, mean heart rate, heart rate variability and ectopic runs."""
         n = len(self.label)
         counts = {c: int((self.label == c).sum()) for c in self.classes}
         return {
             "beats": n,
+            "duration_s": float(self.time[-1] - self.time[0]) if n else 0.0,
             "heart_rate_bpm": float(60 / np.mean(self.rr)) if n else float("nan"),
             "counts": counts,
             "percent": {c: 100 * k / n if n else 0.0 for c, k in counts.items()},
+            "hrv": hrv(self.rr, self.label),
+            "ectopic_runs": ectopic_runs(self.label, self.classes),
         }
 
     def to_csv(self, path):
@@ -74,10 +78,20 @@ class RecordingResult:
 
     def __str__(self):
         s = self.summary()
-        lines = [f"{s['beats']} beats, mean heart rate {s['heart_rate_bpm']:.0f} bpm"]
+        minutes = s["duration_s"] / 60
+        lines = [f"{s['beats']} beats in {minutes:.1f} min, mean heart rate "
+                 f"{s['heart_rate_bpm']:.0f} bpm"]
         for c in self.classes:
             lines.append(f"  {c:<8} {s['counts'][c]:>7}  {s['percent'][c]:5.1f}%  "
                          f"{DESCRIPTIONS[c]}")
+        h = s["hrv"]
+        if h["nn_intervals"] >= 3:
+            lines.append(f"Heart rate variability (normal beats): SDNN {h['sdnn_ms']:.0f} ms, "
+                         f"RMSSD {h['rmssd_ms']:.0f} ms, pNN50 {h['pnn50_percent']:.1f}%")
+        for c, r in s["ectopic_runs"].items():
+            if r["single"] + r["pairs"] + r["runs_3_or_more"]:
+                lines.append(f"{c} beats: {r['single']} single, {r['pairs']} pairs, "
+                             f"{r['runs_3_or_more']} runs of 3 or more (longest {r['longest']})")
         return "\n".join(lines)
 
 
@@ -141,6 +155,28 @@ class BeatClassifier:
         return joblib.load(path)
 
 
+def evaluate_recording(clf, signal, fs, ref_samples, ref_symbols):
+    """Classify a raw recording and compare it with reference annotations.
+
+    Detected beats are paired with reference beats within 150 ms (AAMI EC57
+    [aami-ec57]). Returns (true labels, predicted labels) of the paired beats
+    that belong to the task, plus the numbers of missed and extra beats.
+    """
+    from .detection import match_beats
+    from .labels import AAMI
+    ref_samples, ref_symbols = np.asarray(ref_samples), np.asarray(ref_symbols)
+    is_beat = np.isin(ref_symbols, list(AAMI))
+    ref = np.round(ref_samples[is_beat] * FS / fs).astype(int)
+    symbols = ref_symbols[is_beat]
+    result = clf.classify(signal, fs)
+    detected = np.round(result.time * FS).astype(int)
+    pairs, missed, extra = match_beats(ref, detected)
+    # Edge beats are dropped by segmentation, so pair only with classified beats.
+    truth = np.array([TASKS[clf.task].get(AAMI[s], "") for s in symbols[pairs[:, 0]]])
+    keep = truth != ""
+    return truth[keep], result.label[pairs[keep, 1]], len(missed), len(extra)
+
+
 def train_default(task="aami4", model=None, feature_set=None, params=None):
     """A BeatClassifier trained on MIT-BIH DS1 (downloads the database if needed)."""
     from .datasets import mitdb_split
@@ -148,4 +184,4 @@ def train_default(task="aami4", model=None, feature_set=None, params=None):
     return BeatClassifier(task, model, feature_set, params).fit(train)
 
 
-__all__ = ["BeatClassifier", "RecordingResult", "train_default", "Beats"]
+__all__ = ["BeatClassifier", "RecordingResult", "evaluate_recording", "train_default", "Beats"]

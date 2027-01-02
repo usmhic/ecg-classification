@@ -83,6 +83,26 @@ def prediction_file(task, model_name, feature_set, tag="default"):
     return PREDICTIONS / f"{task}__{model_name}__{feature_set}__{tag}.npy"
 
 
+def _ensure_prediction(path, task):
+    """Recompute DS2 predictions of a default configuration if the cache lost them.
+
+    `models` saves them, but a fresh clone has the table without the cache.
+    """
+    if not path.exists():
+        _, model_name, feature_set, tag = path.stem.split("__")
+        if tag != "default":
+            raise FileNotFoundError(f"{path} is made by the tuning stage; run it first")
+        train, test = mitdb_split()
+        tr, y_tr = task_data(train, task)
+        te, _ = task_data(test, task)
+        blocks = ALL_SETS[feature_set]
+        pred, _ = fit_predict(model_name, {}, task, build(tr, blocks)[0], y_tr, tr.aami,
+                              build(te, blocks)[0])
+        path.parent.mkdir(parents=True, exist_ok=True)
+        np.save(path, pred)
+    return path
+
+
 def save_table(rows, name):
     TABLES.mkdir(parents=True, exist_ok=True)
     df = pd.DataFrame(rows)
@@ -203,9 +223,14 @@ def fit_predict_many(model_name, params, task, X_train, y_train, aami_train, X_t
 # --- 4. Hyperparameter tuning ----------------------------------------------------
 
 def run_tuning(top=3):
-    """Grid search for the `top` configurations of each task, by validation score."""
+    """Grid search for the `top` configurations of each task, by validation score.
+
+    Resumable: grid points already in tuning.csv are skipped.
+    """
     train, test = mitdb_split()
-    rows = []
+    done = read_table("tuning")
+    rows = done.to_dict("records")
+    finished = set() if done.empty else set(zip(done.task, done.model, done.feature_set, done.params))
     for task in TASKS:
         metric = PRIMARY_METRIC[task]
         best = validation_scores(task).head(top).reset_index()
@@ -217,6 +242,8 @@ def run_tuning(top=3):
             X_tr = build(tr, blocks)[0]
             X_ext = [build(ext[db][0], blocks)[0] for db in EXTERNAL]
             for params in ParameterGrid(GRIDS[model_name]):
+                if (task, model_name, feature_set, json.dumps(params)) in finished:
+                    continue
                 print("tuning:", task, model_name, feature_set, params, flush=True)
                 row = {"task": task, "model": model_name, "feature_set": feature_set,
                        "params": json.dumps(params),
@@ -233,6 +260,7 @@ def run_tuning(top=3):
         model_name, feature_set, params = selected(task)
         X_tr, X_te = build(tr, ALL_SETS[feature_set])[0], build(te, ALL_SETS[feature_set])[0]
         pred, _ = fit_predict(model_name, params, task, X_tr, y_tr, tr.aami, X_te)
+        PREDICTIONS.mkdir(parents=True, exist_ok=True)
         np.save(prediction_file(task, model_name, feature_set, "tuned"), pred)
 
 
@@ -335,7 +363,7 @@ def run_final():
         model_name, feature_set, params = selected(task)
         final_label = f"{model_name} [{feature_set}] tuned"
         candidates[final_label] = prediction_file(task, model_name, feature_set, "tuned")
-        preds = {label: np.load(path) for label, path in candidates.items()}
+        preds = {label: np.load(_ensure_prediction(path, task)) for label, path in candidates.items()}
 
         for row in bootstrap(task, y_te, preds, te.record, metric):
             value = row.pop(metric)
@@ -363,9 +391,9 @@ def run_detection():
     reference beat is scored against that beat's class; missed beats and extra
     detections are counted separately.
     """
-    from ..classifier import train_default
+    from ..classifier import evaluate_recording, train_default
     from ..datasets import DS2, load_signal
-    from ..detection import detect_r_peaks, detection_scores, match_beats
+    from ..detection import detect_r_peaks, detection_scores
     from ..labels import AAMI
 
     rows = []
@@ -388,18 +416,12 @@ def run_detection():
         clf = train_default(task)
         y_true, y_pred, missed, extra = [], [], 0, 0
         for record_id in DS2:
-            signal, samples, symbols = load_signal("mitdb", record_id)
-            is_beat = np.isin(symbols, list(AAMI))
-            samples, symbols = samples[is_beat], symbols[is_beat]
-            result = clf.classify(signal, 360)
-            detected = np.round(result.time * 360).astype(int)
-            pairs, m, x = match_beats(samples, detected)
-            missed, extra = missed + len(m), extra + len(x)
-            labels = np.array([TASKS[task].get(AAMI[s]) for s in symbols[pairs[:, 0]]])
-            keep = labels != None  # noqa: E711  (Q beats are not part of the task)
-            y_true.append(labels[keep])
-            y_pred.append(result.label[pairs[keep, 1]])
-        m = metrics(task, np.concatenate(y_true).astype(str), np.concatenate(y_pred))
+            raw, fs, _, ann = read_wfdb(str(RAW_DIR / "mitdb" / record_id),
+                                        DATASETS["mitdb"]["lead"], "atr")
+            t, p, m, x = evaluate_recording(clf, raw, fs, ann.sample, ann.symbol)
+            y_true.append(t), y_pred.append(p)
+            missed, extra = missed + m, extra + x
+        m = metrics(task, np.concatenate(y_true), np.concatenate(y_pred))
         rows.append({"task": task, "model": clf.model_name, "feature_set": clf.feature_set,
                      "beats": "detected", "missed_beats": missed, "extra_detections": extra, **m})
         # The same classifier on the annotated DS2 beats, for comparison.

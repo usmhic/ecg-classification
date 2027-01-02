@@ -1,8 +1,9 @@
-"""Command line: ecg-classify train | predict | study.
+"""Command line: ecg-classify train | predict | evaluate | study.
 
     ecg-classify train --task aami4 --out model.joblib
     ecg-classify predict path/to/record --model model.joblib --out beats.csv
-    ecg-classify study              # every stage of the study, then the report
+    ecg-classify evaluate path/to/record --model model.joblib   # vs its annotations
+    ecg-classify study              # every stage of the study, then the report and the site
     ecg-classify study models final report
 """
 import argparse
@@ -42,10 +43,31 @@ def predict(args):
         print("Beat-by-beat labels written to", args.out)
 
 
+def evaluate(args):
+    """Compare the classifier with a record's reference annotations."""
+    from .classifier import BeatClassifier, evaluate_recording
+    from .datasets import read_wfdb
+    from .evaluation import metrics
+    clf = BeatClassifier.load(args.model)
+    signal, fs, _, ann = read_wfdb(args.record, args.lead, args.annotator)
+    truth, pred, missed, extra = evaluate_recording(clf, signal, fs, ann.sample, ann.symbol)
+    found = len(truth)
+    print(f"Beats: {found} matched, {missed} missed, {extra} extra detections "
+          f"(150 ms window)")
+    m = metrics(clf.task, truth, pred)
+    print(f"{'class':<10}{'beats':>7}{'Se':>8}{'+P':>8}{'F1':>8}")
+    for c in clf.classes:
+        k = c.lower()
+        print(f"{c:<10}{int((truth == c).sum()):>7}{m['se_' + k]:>8.3f}{m['ppv_' + k]:>8.3f}"
+              f"{m['f1_' + k]:>8.3f}")
+    print(f"macro F1 {m['macro_f1']:.3f}, balanced accuracy {m['balanced_accuracy']:.3f}")
+
+
 def study(args):
     from .study.experiments import STAGES
     from .study.report import make_report
-    every = {**STAGES, "report": make_report}
+    from .study.site import make_site
+    every = {**STAGES, "report": make_report, "site": make_site}
     for stage in args.stages or list(every):
         start = time.time()
         print(f"\n=== {stage} ===", flush=True)
@@ -73,9 +95,16 @@ def main(argv=None):
     p.add_argument("--out", help="write beat-by-beat labels to this CSV")
     p.set_defaults(func=predict)
 
+    p = sub.add_parser("evaluate", help="score a recording against its reference annotations")
+    p.add_argument("record", help="WFDB record path (no extension) with an annotation file")
+    p.add_argument("--model", default="model.joblib")
+    p.add_argument("--lead", help="WFDB signal name to use, e.g. MLII (default: first)")
+    p.add_argument("--annotator", default="atr", help="annotation file extension (default: atr)")
+    p.set_defaults(func=evaluate)
+
     p = sub.add_parser("study", help="run stages of the comparison study")
     p.add_argument("stages", nargs="*", help="datasets, models, external, tuning, protocols, "
-                   "sources, final, detection, report (default: all)")
+                   "sources, final, detection, report, site (default: all)")
     p.set_defaults(func=study)
 
     args = parser.parse_args(argv)

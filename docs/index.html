@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ECG beat classification</title>
+<meta name="claude:search" content="Project website for an open-source Python package that labels every heartbeat of a single-lead ECG as normal, supraventricular, ventricular or fusion. It shows a real ECG strip on pink grid paper with the labels, how to install and use the package, the results of a patient-separated study and which paper each method comes from. A documentation landing page for a research codebase.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#fff6f5,#160c0e);--paper:light-dark(#ffffff,#201215);--ink:light-dark(#1c1416,#f4eaeb);
+--soft:light-dark(#6b5457,#c5a9ad);--grid:light-dark(#f6c9c9,#3d1f25);--grid2:light-dark(#ee9f9f,#5a2b33);
+--red:light-dark(#d1173a,#ff5c7a);--wine:light-dark(#5b0f1f,#2b0d14);--line:light-dark(#efd6d6,#3a2126)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.05;margin:0 0 .4em}
+h1{font-size:clamp(34px,5vw,52px)}h2{font-size:clamp(26px,3.4vw,36px)}h3{font-size:19px;line-height:1.25}
+h4{font-size:14px;margin:14px 0 6px;color:var(--soft);font-weight:600}
+p{margin:0 0 1em;max-width:68ch}a{color:var(--red)}
+code{font:14px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere}
+pre{margin:0;overflow-x:auto;background:var(--wine);color:#fbeff1;padding:16px 18px;border-radius:8px;font:14px/1.5 ui-monospace,Menlo,monospace}
+.band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.in{max-width:1240px;margin:0 auto}
+nav{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line)}
+nav .in{display:flex;gap:18px;align-items:center;padding:12px max(5vw,16px);flex-wrap:wrap}
+nav b{font-family:"Space Grotesk",sans-serif;margin-right:auto}
+nav a{color:var(--ink);text-decoration:none;font-size:15px;padding:10px 0}
+nav a:hover,nav a:focus-visible{color:var(--red)}
+.hero .in{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(20px,4vw,48px);align-items:center}
+.lead{font-size:18px;color:var(--soft)}
+.classes{list-style:none;padding:0;margin:0 0 20px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 18px}
+.classes b{display:inline-block;width:1.6em;color:var(--red);font-family:"Space Grotesk",sans-serif}
+.strip{background:var(--paper);border:1px solid var(--grid2);border-radius:10px;padding:10px}
+.strip svg{display:block;width:100%;height:auto}
+.strip p{font-size:13px;color:var(--soft);margin:6px 4px 0}
+.cmd{display:flex;gap:8px;align-items:stretch}.cmd pre{flex:1}
+button{font:600 14px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--grid2);background:var(--paper);color:var(--ink);cursor:pointer}
+button:focus-visible,a:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;counter-reset:s}
+.step{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:16px}
+.step h3{font-size:17px}.step p{font-size:14px;color:var(--soft);margin:0 0 8px}
+.step code{font-size:13px}
+.arrow{color:var(--red);font-weight:700}
+.dark{background:var(--wine);color:#fbeff1}.dark p,.dark li{color:#f1d9dd}.dark a{color:#ff9aad}
+.dark h2{color:#fff}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:18px}
+.two h3{color:#fff}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:18px}
+.card p{font-size:14px;color:var(--soft)}
+.bar{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) 4.5em;gap:10px;align-items:center;font-size:14px;padding:3px 0}
+.track{position:relative;height:12px;background:var(--grid);border-radius:6px;overflow:hidden}
+.fill{position:absolute;inset:0 auto 0 0;background:var(--red);border-radius:6px}
+.ci .track{overflow:visible;background:linear-gradient(90deg,var(--grid) 0 0) center/100% 2px no-repeat}
+.whisker{position:absolute;top:3px;height:6px;background:var(--grid2);border-radius:3px}
+.dot{position:absolute;top:0;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:var(--soft)}
+.best .dot{background:var(--red)}.best .lab{font-weight:600}
+.val{text-align:right;font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--soft)}td.n{text-align:right;font-variant-numeric:tabular-nums}
+figure{margin:0;background:#fff;border-radius:10px;padding:10px;border:1px solid var(--line)}
+figure img{max-width:100%;display:block;margin:0 auto}
+figcaption{font-size:13px;color:#6b5457;padding-top:6px}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:16px;margin-top:16px}
+.refs{columns:2 360px;column-gap:32px;font-size:14px;padding-left:18px}
+.refs li{break-inside:avoid;margin-bottom:8px}
+footer{font-size:14px;color:var(--soft);border-top:1px solid var(--line)}
+@media(max-width:860px){.hero .in{grid-template-columns:minmax(0,1fr)}.classes{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--soft)}.stack td:empty{display:none}.bar{grid-template-columns:minmax(0,1fr) 4.5em}.bar .track{grid-column:1/-1;grid-row:2}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<nav><div class="in"><b>ecg-classification</b>
+<a href="#pipeline">Pipeline</a><a href="#use">Use</a><a href="#results">Results</a><a href="#methods">Methods</a><a href="https://github.com/usmhic/ecg-classification">GitHub</a></div></nav>
+
+<header class="band hero"><div class="in">
+<div>
+<h1>Label every heartbeat of an ECG</h1>
+<p class="lead">A Python package that reads a single-lead ECG, finds each beat and gives it an AAMI class. Every step is tied to the paper it comes from, and every result is measured on patients the model has never seen.</p>
+<ul class="classes"><li><b>N</b> normal or bundle-branch block</li><li><b>S</b> supraventricular ectopic</li><li><b>V</b> ventricular ectopic</li><li><b>F</b> fusion</li></ul>
+<div class="cmd"><pre id="install">pip install -e .</pre><button type="button" data-copy="install">Copy</button></div>
+</div>
+<div class="strip">
+<svg id="ecg" viewBox="0 0 800 300" role="img" aria-label="ECG strip with the label of each beat"></svg>
+<p>MIT-BIH record 233, first seconds, a patient never used in training. Top row: the cardiologists' labels. Bottom row: this package, from the raw signal. Red marks a disagreement.</p>
+</div>
+</div></header>
+
+<section class="band" id="pipeline"><div class="in">
+<h2>From raw signal to one label per beat</h2>
+<p>The same steps run in the study and on a new recording. The modules follow the order of the paper's Methods section.</p>
+<div class="steps">
+<div class="step"><h3>Filter</h3><p>Resample to 360 Hz, 0.5-40 Hz zero-phase Butterworth band-pass.</p><code>preprocessing.py</code></div>
+<div class="step"><h3>Detect beats</h3><p>Pan-Tompkins: derivative, squaring, integration, adaptive thresholds.</p><code>detection.py</code></div>
+<div class="step"><h3>Cut beats</h3><p>0.2 s before to 0.4 s after each R peak, plus RR intervals.</p><code>beats.py</code></div>
+<div class="step"><h3>Describe</h3><p>RR, amplitude, down-sampled waveform, Daubechies-4 wavelets.</p><code>features.py</code></div>
+<div class="step"><h3>Classify</h3><p>Nine models, from logistic regression to a 1D CNN.</p><code>models.py</code></div>
+<div class="step"><h3>Summarise</h3><p>Beats per class, heart rate variability, runs of ectopic beats.</p><code>rhythm.py</code></div>
+</div>
+</div></section>
+
+<section class="band dark" id="use"><div class="in">
+<h2>Use it</h2>
+<div class="two">
+<div><h3>Command line</h3>
+<div class="cmd"><pre id="cli">ecg-classify train --task aami4 --out model.joblib
+ecg-classify predict path/to/record --model model.joblib
+ecg-classify predict ecg.csv --fs 250 --out beats.csv
+ecg-classify evaluate path/to/record --model model.joblib</pre><button type="button" data-copy="cli">Copy</button></div>
+<p style="margin-top:12px">Training downloads MIT-BIH (about 100 MB) and uses its DS1 patients. <code>evaluate</code> compares the labels with a record's own annotations.</p></div>
+<div><h3>Python</h3>
+<div class="cmd"><pre id="py">from ecg_classification import train_default
+
+clf = train_default("aami4")
+result = clf.classify(signal, fs=250)
+print(result)
+result.to_csv("beats.csv")</pre><button type="button" data-copy="py">Copy</button></div>
+<p style="margin-top:12px">Any single-lead signal in mV at any sampling rate. <code>result.summary()</code> gives the counts, heart rate variability and ectopic runs as a dictionary.</p></div>
+</div>
+</div></section>
+
+<section class="band" id="results"><div class="in">
+<h2>Results on patients never seen in training</h2>
+<p>Models are trained on 22 MIT-BIH patients (DS1) and reported on 21 others (DS2). Choices use cross-validation on DS1 and two other databases, never DS2. This is a research tool, not a medical device.</p>
+<div class="cards">
+<div class="card"><h3>Beat detection finds almost every beat</h3><p>Pan-Tompkins against every annotated beat, 150 ms window.</p><h4>Sensitivity (bars start at 90%)</h4><div class="bar"><span class="lab">MIT-BIH Arrhythmia</span><span class="track"><span class="fill" style="width:97.4%"></span></span><span class="val">99.74%</span></div>
+<div class="bar"><span class="lab">St Petersburg INCART</span><span class="track"><span class="fill" style="width:84.7%"></span></span><span class="val">98.47%</span></div>
+<div class="bar"><span class="lab">MIT-BIH Supraventricular</span><span class="track"><span class="fill" style="width:99.1%"></span></span><span class="val">99.91%</span></div><h4>Positive predictive value (bars start at 90%)</h4><div class="bar"><span class="lab">MIT-BIH Arrhythmia</span><span class="track"><span class="fill" style="width:92.1%"></span></span><span class="val">99.21%</span></div>
+<div class="bar"><span class="lab">St Petersburg INCART</span><span class="track"><span class="fill" style="width:89.4%"></span></span><span class="val">98.94%</span></div>
+<div class="bar"><span class="lab">MIT-BIH Supraventricular</span><span class="track"><span class="fill" style="width:93.1%"></span></span><span class="val">99.31%</span></div></div>
+<div class="card"><h3>The detector costs almost nothing</h3><p>Default classifiers on the 21 DS2 patients never seen in training. Binary: Abnormal F1. 4-class: macro F1.</p><div class="scroll"><table><thead><tr><th>Goal</th><th>Default</th><th>Detected beats</th><th>Annotated beats</th></tr></thead><tbody><tr><td>Normal vs Abnormal</td><td>Logistic Regression, <code>rr</code></td><td class=n>0.712</td><td class=n>0.715</td></tr><tr><td>AAMI 4-class</td><td>Gradient Boosting, <code>rr+wavelet</code></td><td class=n>0.454</td><td class=n>0.454</td></tr></tbody></table></div></div>
+</div>
+<div class="figs">
+<figure><img src="figures/mean_beats.png" alt="Average beat of each class in each database" loading="lazy"><figcaption>Average beat of each class in each database</figcaption></figure>
+<figure><img src="figures/heatmap_aami4.png" alt="4-class macro F1 of every model and feature set" loading="lazy"><figcaption>4-class macro F1 of every model and feature set</figcaption></figure>
+</div>
+<p style="margin-top:16px">All tables and figures: <a href="https://github.com/usmhic/ecg-classification/blob/main/results/REPORT.md">results/REPORT.md</a>.</p>
+</div></section>
+
+<section class="band" id="methods"><div class="in">
+<h2>Which method comes from which paper</h2>
+<div class="scroll"><table class="stack"><thead><tr><th>Section</th><th>Step</th><th>Code</th><th>Source</th></tr></thead><tbody>
+<tr><td>Data</td><td>MIT-BIH Arrhythmia Database (48 half-hour two-lead recordings, 360 Hz)</td><td><code>datasets.py</code></td><td><a href="#ref-moody2001">Moody and Mark 2001</a>, <a href="#ref-goldberger2000">Goldberger et al. 2000</a></td></tr>
+<tr><td>Data</td><td>St Petersburg INCART 12-lead Arrhythmia Database</td><td><code>datasets.py</code></td><td><a href="#ref-incartdb"> 2008</a>, <a href="#ref-goldberger2000">Goldberger et al. 2000</a></td></tr>
+<tr><td>Data</td><td>MIT-BIH Supraventricular Arrhythmia Database</td><td><code>datasets.py</code></td><td><a href="#ref-greenwald1990">Greenwald 1990</a>, <a href="#ref-goldberger2000">Goldberger et al. 2000</a></td></tr>
+<tr><td>Data</td><td>Inter-patient split DS1 / DS2 (record 202 moved to DS1, see below)</td><td><code>datasets.DS1, datasets.DS2</code></td><td><a href="#ref-dechazal2004">de Chazal et al. 2004</a></td></tr>
+<tr><td>Data</td><td>Paced records excluded; beat symbols grouped into AAMI classes N, S, V, F, Q</td><td><code>labels.py</code></td><td><a href="#ref-aami-ec57">Association for the Advancement of Medical Instrumentation 2012</a>, <a href="#ref-dechazal2004">de Chazal et al. 2004</a></td></tr>
+<tr><td>Preprocessing</td><td>Polyphase resampling to 360 Hz</td><td><code>preprocessing.resample</code></td><td><a href="#ref-virtanen2020">Virtanen and others 2020</a></td></tr>
+<tr><td>Preprocessing</td><td>0.5-40 Hz zero-phase Butterworth band-pass</td><td><code>preprocessing.bandpass</code></td><td><a href="#ref-butterworth1930">Butterworth 1930</a>, <a href="#ref-virtanen2020">Virtanen and others 2020</a></td></tr>
+<tr><td>Beat detection</td><td>R-peak detection: band-pass, derivative, squaring, moving-window integration, adaptive thresholds, search-back, T-wave rejection</td><td><code>detection.detect_r_peaks</code></td><td><a href="#ref-pan1985">Pan and Tompkins 1985</a></td></tr>
+<tr><td>Beat detection</td><td>Scoring detections with a 150 ms matching window (Se, +P)</td><td><code>detection.match_beats, detection.detection_scores</code></td><td><a href="#ref-aami-ec57">Association for the Advancement of Medical Instrumentation 2012</a></td></tr>
+<tr><td>Beat segmentation</td><td>0.20 s before to 0.40 s after each R peak (216 samples)</td><td><code>beats.segment</code></td><td>as in v0</td></tr>
+<tr><td>Features</td><td>RR before / after, local RR (last 10 beats), record average RR</td><td><code>features.rr</code></td><td><a href="#ref-dechazal2004">de Chazal et al. 2004</a></td></tr>
+<tr><td>Features</td><td>RR divided by the record&#x27;s average RR</td><td><code>features.rr</code></td><td><a href="#ref-mondejar2019">Mond\&#x27;ejar-Guerra et al. 2019</a></td></tr>
+<tr><td>Features</td><td>Down-sampled beat waveform (morphology)</td><td><code>features.morphology</code></td><td><a href="#ref-dechazal2004">de Chazal et al. 2004</a></td></tr>
+<tr><td>Features</td><td>Daubechies-4 discrete wavelet coefficients, approximation level 4 and details 3-4</td><td><code>features.wavelet</code></td><td><a href="#ref-daubechies1988">Daubechies 1988</a>, <a href="#ref-mallat1989">Mallat 1989</a>, <a href="#ref-lee2019">Lee et al. 2019</a>, used for beats in <a href="#ref-mondejar2019">Mond\&#x27;ejar-Guerra et al. 2019</a></td></tr>
+<tr><td>Features</td><td>Amplitude statistics (mean, std, min, max, range, RMS)</td><td><code>features.amplitude</code></td><td>v0 baseline</td></tr>
+<tr><td>Classifiers</td><td>Logistic Regression, Gaussian Naive Bayes, k-nearest neighbours, CART decision tree</td><td><code>models.make_model</code></td><td><a href="#ref-hastie2009">Hastie et al. 2009</a>, <a href="#ref-pedregosa2011">Pedregosa and others 2011</a></td></tr>
+<tr><td>Classifiers</td><td>Random Forest</td><td><code>models.make_model</code></td><td><a href="#ref-breiman2001">Breiman 2001</a></td></tr>
+<tr><td>Classifiers</td><td>Gradient Boosting (histogram-based)</td><td><code>models.make_model</code></td><td><a href="#ref-friedman2001">Friedman 2001</a>, <a href="#ref-ke2017">Ke et al. 2017</a></td></tr>
+<tr><td>Classifiers</td><td>SVM with RBF kernel</td><td><code>models.make_model</code></td><td><a href="#ref-cortes1995">Cortes and Vapnik 1995</a></td></tr>
+<tr><td>Classifiers</td><td>Multilayer perceptron, trained with Adam</td><td><code>models.make_model</code></td><td><a href="#ref-hastie2009">Hastie et al. 2009</a>, <a href="#ref-kingma2015">Kingma and Ba 2015</a></td></tr>
+<tr><td>Classifiers</td><td>1D CNN on the raw beat (batch normalisation, Adam)</td><td><code>cnn.CNNClassifier</code></td><td><a href="#ref-kiranyaz2016">Kiranyaz et al. 2016</a>, <a href="#ref-ioffe2015">Ioffe and Szegedy 2015</a>, <a href="#ref-kingma2015">Kingma and Ba 2015</a></td></tr>
+<tr><td>Classifiers</td><td>Class-balanced sample weights, at most 20,000 training beats per class</td><td><code>models.fit, classifier.capped</code></td><td>this work</td></tr>
+<tr><td>Recording summary</td><td>Heart rate variability from normal-to-normal intervals: SDNN, RMSSD, pNN50</td><td><code>rhythm.hrv</code></td><td><a href="#ref-taskforce1996">Task Force of the European Society of Cardiology et al. 1996</a></td></tr>
+<tr><td>Recording summary</td><td>Runs of consecutive ectopic beats (single, pairs, 3 or more)</td><td><code>rhythm.ectopic_runs</code></td><td>this work</td></tr>
+<tr><td>Evaluation</td><td>Se, +P and F1 per class; macro F1</td><td><code>evaluation.metrics</code></td><td><a href="#ref-aami-ec57">Association for the Advancement of Medical Instrumentation 2012</a>, <a href="#ref-dechazal2004">de Chazal et al. 2004</a></td></tr>
+<tr><td>Evaluation</td><td>Inter-patient vs intra-patient protocols</td><td><code>study.experiments.run_protocols</code></td><td><a href="#ref-luz2016">Luz et al. 2016</a>, <a href="#ref-dechazal2004">de Chazal et al. 2004</a></td></tr>
+<tr><td>Evaluation</td><td>95% confidence intervals by resampling whole records</td><td><code>evaluation.bootstrap</code></td><td><a href="#ref-field2007">Field and Welsh 2007</a></td></tr>
+</tbody></table></div>
+<h3 style="margin-top:32px">References</h3>
+<ol class="refs">
+<li id="ref-incartdb"><b> (2008).</b> <a href="https://doi.org/10.13026/C2V88N">St Petersburg INCART 12-lead Arrhythmia Database</a>. <i>PhysioNet, version 1.0.0</i>.</li>
+<li id="ref-aami-ec57"><b>Association for the Advancement of Medical Instrumentation (2012).</b> ANSI/AAMI EC57:2012: Testing and reporting performance results of cardiac rhythm and ST segment measurement algorithms. <i></i>.</li>
+<li id="ref-breiman2001"><b>Breiman (2001).</b> <a href="https://doi.org/10.1023/A:1010933404324">Random Forests</a>. <i>Machine Learning</i>.</li>
+<li id="ref-butterworth1930"><b>Butterworth (1930).</b> On the Theory of Filter Amplifiers. <i>Experimental Wireless and the Wireless Engineer</i>.</li>
+<li id="ref-cortes1995"><b>Cortes and Vapnik (1995).</b> <a href="https://doi.org/10.1007/BF00994018">Support-vector networks</a>. <i>Machine Learning</i>.</li>
+<li id="ref-daubechies1988"><b>Daubechies (1988).</b> <a href="https://doi.org/10.1002/cpa.3160410705">Orthonormal bases of compactly supported wavelets</a>. <i>Communications on Pure and Applied Mathematics</i>.</li>
+<li id="ref-dechazal2004"><b>de Chazal et al. (2004).</b> <a href="https://doi.org/10.1109/TBME.2004.827359">Automatic classification of heartbeats using ECG morphology and heartbeat interval features</a>. <i>IEEE Transactions on Biomedical Engineering</i>.</li>
+<li id="ref-field2007"><b>Field and Welsh (2007).</b> <a href="https://doi.org/10.1111/j.1467-9868.2007.00593.x">Bootstrapping clustered data</a>. <i>Journal of the Royal Statistical Society: Series B (Statistical Methodology)</i>.</li>
+<li id="ref-friedman2001"><b>Friedman (2001).</b> <a href="https://doi.org/10.1214/aos/1013203451">Greedy function approximation: A gradient boosting machine</a>. <i>The Annals of Statistics</i>.</li>
+<li id="ref-goldberger2000"><b>Goldberger et al. (2000).</b> <a href="https://doi.org/10.1161/01.CIR.101.23.e215">PhysioBank, PhysioToolkit, and PhysioNet: Components of a New Research Resource for Complex Physiologic Signals</a>. <i>Circulation</i>.</li>
+<li id="ref-greenwald1990"><b>Greenwald (1990).</b> <a href="https://dspace.mit.edu/handle/1721.1/29206">Improved detection and classification of arrhythmias in noise-corrupted electrocardiograms using contextual information</a>. <i>Harvard-MIT Division of Health Sciences and Technology</i>.</li>
+<li id="ref-hastie2009"><b>Hastie et al. (2009).</b> <a href="https://doi.org/10.1007/978-0-387-84858-7">The Elements of Statistical Learning: Data Mining, Inference, and Prediction</a>. <i>Springer</i>.</li>
+<li id="ref-ioffe2015"><b>Ioffe and Szegedy (2015).</b> Batch Normalization: Accelerating Deep Network Training by Reducing Internal Covariate Shift. <i>Proceedings of the 32nd International Conference on Machine Learning</i>.</li>
+<li id="ref-ke2017"><b>Ke et al. (2017).</b> LightGBM: A Highly Efficient Gradient Boosting Decision Tree. <i>Advances in Neural Information Processing Systems</i>.</li>
+<li id="ref-kingma2015"><b>Kingma and Ba (2015).</b> <a href="https://arxiv.org/abs/1412.6980">Adam: A Method for Stochastic Optimization</a>. <i>International Conference on Learning Representations (ICLR)</i>.</li>
+<li id="ref-kiranyaz2016"><b>Kiranyaz et al. (2016).</b> <a href="https://doi.org/10.1109/TBME.2015.2468589">Real-Time Patient-Specific ECG Classification by 1-D Convolutional Neural Networks</a>. <i>IEEE Transactions on Biomedical Engineering</i>.</li>
+<li id="ref-lee2019"><b>Lee et al. (2019).</b> <a href="https://doi.org/10.21105/joss.01237">PyWavelets: A Python package for wavelet analysis</a>. <i>Journal of Open Source Software</i>.</li>
+<li id="ref-luz2016"><b>Luz et al. (2016).</b> <a href="https://doi.org/10.1016/j.cmpb.2015.12.008">ECG-based heartbeat classification for arrhythmia detection: A survey</a>. <i>Computer Methods and Programs in Biomedicine</i>.</li>
+<li id="ref-mallat1989"><b>Mallat (1989).</b> <a href="https://doi.org/10.1109/34.192463">A theory for multiresolution signal decomposition: the wavelet representation</a>. <i>IEEE Transactions on Pattern Analysis and Machine Intelligence</i>.</li>
+<li id="ref-mondejar2019"><b>Mond\&#x27;ejar-Guerra et al. (2019).</b> <a href="https://doi.org/10.1016/j.bspc.2018.08.007">Heartbeat classification fusing temporal and morphological information of ECGs via ensemble of classifiers</a>. <i>Biomedical Signal Processing and Control</i>.</li>
+<li id="ref-moody2001"><b>Moody and Mark (2001).</b> <a href="https://doi.org/10.1109/51.932724">The impact of the MIT-BIH Arrhythmia Database</a>. <i>IEEE Engineering in Medicine and Biology Magazine</i>.</li>
+<li id="ref-pan1985"><b>Pan and Tompkins (1985).</b> <a href="https://doi.org/10.1109/TBME.1985.325532">A Real-Time QRS Detection Algorithm</a>. <i>IEEE Transactions on Biomedical Engineering</i>.</li>
+<li id="ref-pedregosa2011"><b>Pedregosa and others (2011).</b> Scikit-learn: Machine Learning in Python. <i>Journal of Machine Learning Research</i>.</li>
+<li id="ref-taskforce1996"><b>Task Force of the European Society of Cardiology et al. (1996).</b> <a href="https://doi.org/10.1161/01.CIR.93.5.1043">Heart rate variability: Standards of measurement, physiological interpretation, and clinical use</a>. <i>Circulation</i>.</li>
+<li id="ref-virtanen2020"><b>Virtanen and others (2020).</b> <a href="https://doi.org/10.1038/s41592-019-0686-2">SciPy 1.0: fundamental algorithms for scientific computing in Python</a>. <i>Nature Methods</i>.</li>
+</ol>
+</div></section>
+
+<footer class="band"><div class="in">
+<p>Data: MIT-BIH Arrhythmia, St Petersburg INCART and MIT-BIH Supraventricular databases from PhysioNet. Code and study: <a href="https://github.com/usmhic/ecg-classification">https://github.com/usmhic/ecg-classification</a>.</p>
+</div></footer>
+
+<script>
+{
+const data = {"y": [0.13, 0.125, 0.119, 0.122, 0.144, 0.191, 0.292, 0.465, 0.742, 1.05, 0.869, -0.134, -1.245, -1.827, -2.066, -2.103, -1.896, -1.567, -1.297, -1.058, -0.758, -0.516, -0.366, -0.1, 0.271, 0.452, 0.427, 0.425, 0.479, 0.521, 0.544, 0.574, 0.636, 0.695, 0.728, 0.771, 0.84, 0.902, 0.939, 0.975, 0.998, 0.991, 0.944, 0.87, 0.794, 0.698, 0.576, 0.465, 0.385, 0.299, 0.201, 0.127, 0.082, 0.038, -0.001, -0.01, 0.003, 0.003, -0.01, -0.012, -0.004, -0.012, -0.039, -0.052, -0.042, -0.046, -0.071, -0.072, -0.056, -0.065, -0.089, -0.096, -0.081, -0.085, -0.107, -0.11, -0.1, -0.098, -0.107, -0.113, -0.106, -0.102, -0.105, -0.107, -0.098, -0.074, -0.036, 0.012, 0.068, 0.143, 0.197, 0.175, 0.153, 0.151, 0.088, 0.0, -0.048, -0.093, -0.141, -0.144, -0.113, -0.102, -0.111, 0.062, 0.549, 1.148, 1.6, 1.673, 1.18, 0.395, -0.069, -0.157, -0.205, -0.277, -0.305, -0.31, -0.31, -0.312, -0.325, -0.333, -0.321, -0.322, -0.337, -0.349, -0.355, -0.369, -0.405, -0.44, -0.465, -0.507, -0.566, -0.602, -0.613, -0.622, -0.625, -0.594, -0.532, -0.464, -0.391, -0.3, -0.209, -0.143, -0.104, -0.073, -0.046, -0.034, -0.039, -0.034, -0.018, -0.02, -0.039, -0.04, -0.015, -0.009, -0.029, -0.014, 0.061, 0.142, 0.196, 0.262, 0.41, 0.682, 0.973, 1.174, 1.389, 1.654, 1.772, 1.368, 0.224, -1.026, -1.49, -1.241, -0.875, -0.563, -0.293, -0.184, -0.181, -0.172, -0.168, -0.175, -0.159, -0.148, -0.157, -0.165, -0.159, -0.15, -0.156, -0.156, -0.134, -0.104, -0.074, -0.032, 0.024, 0.074, 0.103, 0.124, 0.148, 0.154, 0.121, 0.083, 0.058, 0.02, -0.021, -0.037, -0.033, -0.035, -0.049, -0.061, -0.049, -0.036, -0.052, -0.058, -0.031, -0.017, -0.035, -0.04, -0.021, -0.014, -0.029, -0.044, -0.035, -0.025, -0.034, -0.037, -0.024, -0.021, -0.031, -0.008, 0.049, 0.096, 0.123, 0.182, 0.268, 0.277, 0.223, 0.216, 0.21, 0.127, 0.03, -0.018, -0.039, -0.059, -0.073, -0.064, -0.051, -0.044, 0.102, 0.546, 1.14, 1.632, 1.798, 1.423, 0.668, 0.107, -0.066, -0.121, -0.179, -0.206, -0.224, -0.239, -0.234, -0.234, -0.256, -0.262, -0.246, -0.245, -0.264, -0.276, -0.275, -0.291, -0.331, -0.367, -0.39, -0.422, -0.47, -0.508, -0.519, -0.516, -0.504, -0.467, -0.392, -0.312, -0.249, -0.187, -0.113, -0.069, -0.061, -0.051, -0.03, -0.019, -0.03, -0.037, -0.023, -0.016, -0.033, -0.037, -0.02, -0.019, -0.039, -0.026, 0.028, 0.085, 0.119, 0.186, 0.287, 0.301, 0.253, 0.242, 0.208, 0.111, 0.018, -0.033, -0.051, -0.05, -0.052, -0.047, -0.039, 0.011, 0.297, 0.855, 1.427, 1.774, 1.685, 1.09, 0.369, 0.005, -0.08, -0.14, -0.179, -0.185, -0.201, -0.211, -0.202, -0.21, -0.236, -0.233, -0.213, -0.223, -0.255, -0.27, -0.276, -0.305, -0.346, -0.374, -0.391, -0.406, -0.429, -0.437, -0.404, -0.36, -0.32, -0.263, -0.193, -0.142, -0.116, -0.093, -0.066, -0.054, -0.05, -0.019, 0.057, 0.162, 0.297, 0.547, 0.863, 0.71, -0.285, -1.405, -1.942, -2.11, -2.124, -1.919, -1.584, -1.311, -1.061, -0.745, -0.533, -0.319, 0.099, 0.419, 0.438, 0.402, 0.44, 0.49, 0.542, 0.588, 0.621, 0.671, 0.742, 0.799, 0.845, 0.913, 0.982, 1.017, 1.01, 0.992, 0.962, 0.875, 0.747, 0.633, 0.525, 0.401, 0.278, 0.191, 0.137, 0.08, 0.027, 0.007, 0.008, -0.009, -0.035, -0.035, -0.015, -0.014, -0.035, -0.045, -0.037, -0.041, -0.066, -0.073, -0.062, -0.071, -0.096, -0.105, -0.09, -0.083, -0.097, -0.097, -0.084, -0.093, -0.103, -0.1, -0.087, -0.083, -0.095, -0.094, -0.072, -0.069, -0.076, -0.04, 0.031, 0.074, 0.091, 0.171, 0.267, 0.247, 0.197, 0.202, 0.171, 0.077, -0.013, -0.063, -0.077, -0.082, -0.086, -0.084, -0.074, 0.007, 0.329, 0.886, 1.437, 1.747, 1.584, 0.934, 0.258, -0.039, -0.127, -0.201, -0.233, -0.239, -0.259, -0.268, -0.26, -0.263, -0.282, -0.289, -0.284, -0.295, -0.321, -0.333, -0.343, -0.382, -0.435, -0.477, -0.507, -0.553, -0.609, -0.635, -0.629, -0.619, -0.602, -0.546, -0.462, -0.381, -0.308, -0.227, -0.148, -0.1, -0.084, -0.07, -0.048, -0.043, -0.048, -0.038, -0.02, -0.023, -0.04, -0.04, -0.02, -0.009, 0.0, 0.05, 0.133, 0.202, 0.282, 0.466, 0.775, 1.048, 1.227, 1.454, 1.686, 1.589, 0.79, -0.521, -1.429, -1.487, -1.164, -0.868, -0.556, -0.276, -0.186, -0.194, -0.176, -0.157, -0.163, -0.16, -0.145, -0.143, -0.156, -0.153, -0.137, -0.14, -0.147, -0.131, -0.09, -0.056, -0.035, 0.005, 0.068, 0.111, 0.119, 0.135, 0.156, 0.136, 0.088, 0.055, 0.034, 0.001, -0.036, -0.046, -0.042, -0.052, -0.074, -0.075, -0.055, -0.051, -0.059, -0.047, -0.026, -0.031, -0.042, -0.039, -0.026, -0.031, -0.049, -0.047, -0.033, -0.037, -0.042, -0.036, -0.028, -0.034, -0.04, -0.019, 0.028, 0.07, 0.092, 0.124, 0.206, 0.289, 0.28, 0.24, 0.248, 0.227, 0.133, 0.042, -0.003, -0.042, -0.077, -0.07, -0.04, -0.036, -0.029, 0.18, 0.685, 1.255, 1.646, 1.65, 1.142, 0.43, 0.026, -0.074, -0.137, -0.198, -0.221, -0.221, -0.214, -0.221, -0.238, -0.24, -0.235, -0.245, -0.268, -0.286, -0.286, -0.305, -0.359, -0.404, -0.426, -0.456, -0.5, -0.534, -0.527, -0.5, -0.478, -0.432, -0.352, -0.275, -0.218, -0.147, -0.068, -0.028, -0.029, -0.025, -0.005, 0.004, -0.003, -0.003, 0.002, -0.002, -0.008, -0.007, 0.003, 0.007, 0.001, 0.016, 0.06, 0.116, 0.16, 0.208, 0.293, 0.344, 0.305, 0.279, 0.287, 0.229, 0.132, 0.078, 0.051, 0.02, 0.003, 0.02, 0.045, 0.031, 0.039, 0.276, 0.802, 1.377, 1.729, 1.658, 1.109, 0.431, 0.085, 0.013, -0.044, -0.095, -0.112, -0.122, -0.12, -0.12, -0.131, -0.133, -0.122, -0.133, -0.162, -0.181, -0.18, -0.198, -0.241, -0.28, -0.305, -0.333, -0.369, -0.383, -0.36, -0.33, -0.298, -0.235, -0.153, -0.099, -0.073, -0.043, -0.012, -0.005, -0.017, -0.003, 0.066, 0.169, 0.311, 0.59, 0.891, 0.507, -0.761, -1.864, -2.232, -2.244, -2.107, -1.801, -1.484, -1.239, -0.942, -0.693, -0.54, -0.228, 0.181, 0.354, 0.346, 0.365, 0.406, 0.446, 0.503, 0.549, 0.581, 0.638, 0.72, 0.788, 0.833, 0.875, 0.915, 0.911, 0.857, 0.798, 0.719, 0.588, 0.445, 0.335, 0.245, 0.146, 0.038, -0.044, -0.079, -0.115, -0.168, -0.19, -0.186, -0.197, -0.224, -0.233, -0.22, -0.211, -0.216, -0.238, -0.253, -0.251, -0.269, -0.29, -0.282, -0.283, -0.295, -0.291, -0.283, -0.297, -0.32, -0.305, -0.27, -0.285, -0.318, -0.32, -0.32, -0.332, -0.332, -0.319, -0.308, -0.296, -0.308, -0.32, -0.264, -0.21, -0.201, -0.142, -0.053, -0.023, -0.027, -0.039, -0.112, -0.222, -0.292, -0.31, -0.305, -0.315, -0.325, -0.319, -0.287, -0.057, 0.502, 1.182, 1.692, 1.675, 0.917, 0.038, -0.233, -0.201, -0.282, -0.349, -0.327, -0.326, -0.358, -0.35, -0.321, -0.317, -0.332, -0.319, -0.291, -0.299, -0.327, -0.337, -0.332, -0.351, -0.393, -0.42, -0.429, -0.453, -0.484, -0.496, -0.485, -0.462, -0.421, -0.356, -0.265, -0.162, -0.073, 0.01, 0.095, 0.157, 0.179, 0.191, 0.21, 0.222, 0.229, 0.243, 0.279, 0.307, 0.296, 0.294, 0.32, 0.344, 0.356, 0.377, 0.419, 0.469, 0.512, 0.551, 0.628, 0.717, 0.729, 0.708, 0.728, 0.715, 0.637, 0.573, 0.541, 0.51, 0.488, 0.493, 0.52, 0.534, 0.537, 0.729, 1.273, 1.961, 2.47, 2.472, 1.767, 0.872, 0.511, 0.515, 0.482, 0.429, 0.406, 0.399, 0.407, 0.398, 0.374, 0.361, 0.355, 0.34, 0.316, 0.304, 0.29, 0.246, 0.19, 0.148, 0.123, 0.086, 0.037, 0.019, 0.021, 0.027, 0.044, 0.094, 0.16, 0.195, 0.195, 0.195, 0.195, 0.169, 0.127, 0.101, 0.079, 0.044, -0.003, -0.046, -0.071, -0.099, -0.152, -0.204, -0.236, -0.27, -0.32, -0.344, -0.337, -0.351, -0.368, -0.347, -0.363, -0.454, -0.534, -0.597, -0.724, -0.889, -1.018, -1.113, -1.202, -1.29, -1.38, -1.456, -1.534, -1.586, -1.439, -1.0], "fs": 120.0, "beats": [{"t": 0.8888888888888888, "ref": "N", "pred": "N"}, {"t": 1.3833333333333333, "ref": "V", "pred": "V"}, {"t": 2.0833333333333335, "ref": "N", "pred": "N"}, {"t": 2.6777777777777776, "ref": "N", "pred": "N"}, {"t": 3.0805555555555557, "ref": "V", "pred": "V"}, {"t": 3.8444444444444446, "ref": "N", "pred": "N"}, {"t": 4.336111111111111, "ref": "V", "pred": "V"}, {"t": 5.055555555555555, "ref": "N", "pred": "N"}, {"t": 5.652777777777778, "ref": "N", "pred": "N"}, {"t": 6.038888888888889, "ref": "V", "pred": "V"}, {"t": 6.802777777777778, "ref": "N", "pred": "N"}, {"t": 7.4222222222222225, "ref": "N", "pred": "N"}], "record": "233", "seconds": 8.0};
+const svg = document.getElementById("ecg");
+const NS = "http://www.w3.org/2000/svg";
+const el = (name, attrs, text) => {
+  const e = document.createElementNS(NS, name);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (text !== undefined) e.textContent = text;
+  return e;
+};
+const draw = () => {
+  const W = Math.max(320, svg.clientWidth || 800), H = Math.round(W * 0.38);
+  svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+  svg.replaceChildren();
+  const css = getComputedStyle(document.documentElement);
+  const top = 30, bottom = H - 30, left = 0;
+  const x = t => left + (t / data.seconds) * W;
+  const lo = Math.min(...data.y), hi = Math.max(...data.y);
+  const y = v => bottom - 8 - ((v - lo) / (hi - lo)) * (bottom - top - 16);
+  for (let t = 0; t <= data.seconds + 1e-9; t += 0.04) {
+    const major = Math.abs(t / 0.2 - Math.round(t / 0.2)) < 1e-6;
+    svg.append(el("line", {x1: x(t), x2: x(t), y1: top, y2: bottom,
+      stroke: major ? "var(--grid2)" : "var(--grid)", "stroke-width": major ? 1 : 0.5}));
+  }
+  const mm = (bottom - top) / Math.round((bottom - top) / (x(0.04) - x(0)));
+  for (let k = 0, v = top; v <= bottom + 0.1; k++, v += mm) {
+    svg.append(el("line", {x1: 0, x2: W, y1: v, y2: v,
+      stroke: k % 5 ? "var(--grid)" : "var(--grid2)", "stroke-width": k % 5 ? 0.5 : 1}));
+  }
+  const pts = data.y.map((v, i) => x(i / data.fs).toFixed(1) + "," + y(v).toFixed(1)).join(" ");
+  svg.append(el("polyline", {points: pts, fill: "none", stroke: "var(--ink)", "stroke-width": 1.6,
+    "stroke-linejoin": "round"}));
+  svg.append(el("text", {x: 4, y: 16, fill: "var(--soft)", "font-size": 12}, "Cardiologists"));
+  svg.append(el("text", {x: 4, y: H - 8, fill: "var(--soft)", "font-size": 12}, "This package"));
+  for (const b of data.beats) {
+    if (x(b.t) < 96) continue;
+    const off = b.ref !== b.pred;
+    const style = {"text-anchor": "middle", "font-size": 15, "font-weight": 700,
+      "font-family": "Space Grotesk, sans-serif"};
+    svg.append(el("text", {...style, x: x(b.t), y: 18, fill: "var(--ink)"}, b.ref));
+    svg.append(el("text", {...style, x: x(b.t), y: H - 8, fill: off ? "var(--red)" : "var(--ink)"}, b.pred));
+  }
+};
+const ro = new ResizeObserver(draw);
+ro.observe(svg);
+draw();
+for (const b of document.querySelectorAll("[data-copy]")) {
+  b.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(document.getElementById(b.dataset.copy).textContent);
+      b.textContent = "Copied";
+    } catch (e) {
+      b.textContent = "Select and copy";
+    }
+    setTimeout(() => { b.textContent = "Copy"; }, 1500);
+  });
+}
+}
+</script>
+</body>
+</html>
