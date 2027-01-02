@@ -30,11 +30,12 @@ from .rhythm import STATES, beat_states, ectopic_runs, episodes, hrv
 # and tests on INCART and SVDB; results/tables/tuning.csv). Selection never looks
 # at DS2, so a configuration that happens to score higher on DS2 is not picked.
 DEFAULTS = {
-    "aami4": {"model": "Gradient Boosting", "feature_set": "rr+wavelet",
-              "params": {"learning_rate": 0.1, "max_leaf_nodes": 15}},
-    "binary": {"model": "KNN", "feature_set": "rr", "params": {"n_neighbors": 31}},
+    "aami4": {"model": "Gradient Boosting", "feature_set": "rr+wavelet+template",
+              "params": {"learning_rate": 0.05, "max_leaf_nodes": 15}},
+    "binary": {"model": "Gradient Boosting", "feature_set": "rr+wavelet+template",
+               "params": {"learning_rate": 0.1, "max_leaf_nodes": 31}},
     # Best record-grouped CV on DS1 in results/tables/conditions.csv (untuned).
-    "bbb": {"model": "Logistic Regression", "feature_set": "rr+amplitude"},
+    "bbb": {"model": "Logistic Regression", "feature_set": "rr+template"},
 }
 
 
@@ -162,7 +163,7 @@ class BeatClassifier:
 
         signal  1-D array of samples at `fs` Hz
         peaks   optional R-peak sample indices at `fs` Hz; detected when omitted
-        af      also estimate atrial fibrillation (af.py) when there are 64+ beats
+        af      also estimate atrial fibrillation (af.py) when there are enough beats
         """
         ecg = preprocess(signal, fs)
         if peaks is None:
@@ -172,10 +173,9 @@ class BeatClassifier:
         beats = segment(ecg, peaks)
         labels = self.predict_beats(beats)
         af_probability = None
-        if af and len(beats) >= 64:
-            from .af import MODEL_FILE, AFDetector
-            if MODEL_FILE.exists():
-                af_probability = AFDetector.load().beat_probability(beats.pre_rr, labels)
+        from .af import WINDOW, AFDetector
+        if af and len(beats) >= WINDOW and AFDetector.available():
+            af_probability = AFDetector.load().beat_probability(beats.pre_rr, beats.wave, labels)
         return RecordingResult(time=beats.position / FS, label=labels, rr=beats.pre_rr,
                                classes=self.classes, af_probability=af_probability)
 

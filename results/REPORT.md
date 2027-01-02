@@ -4,8 +4,8 @@
 
 ## Headline
 
-- **Binary (Normal vs Abnormal)**: the study's choice, **KNN [rr]** (tuned, chosen without DS2), scores Abnormal F1 **0.634** on unseen DS2 patients (95% CI 0.476-0.791). The highest DS2 score is v0 baseline: Logistic Regression [v0] at 0.730; the v0 baseline scores 0.730.
-- **AAMI 4-class (N, S, V, F)**: the study's choice, **Gradient Boosting [rr+wavelet]** (tuned, chosen without DS2), scores Macro F1 **0.453** on unseen DS2 patients (95% CI 0.360-0.591). The highest DS2 score is SVM (RBF) [rr+amplitude] at 0.554; the v0 baseline scores 0.521.
+- **Binary (Normal vs Abnormal)**: the study's choice, **Gradient Boosting [rr+wavelet+template]** (tuned, chosen without DS2), scores Abnormal F1 **0.678** on unseen DS2 patients (95% CI 0.408-0.894). The highest DS2 score is v0 baseline: Logistic Regression [v0] at 0.730; the v0 baseline scores 0.730.
+- **AAMI 4-class (N, S, V, F)**: the study's choice, **Gradient Boosting [rr+wavelet+template]** (tuned, chosen without DS2), scores Macro F1 **0.586** on unseen DS2 patients (95% CI 0.482-0.688). The highest DS2 score is MLP [rr+amplitude+template] at 0.603; the v0 baseline scores 0.521.
 
 ## 1. Datasets
 
@@ -27,34 +27,37 @@
 
 Top 10 configurations, ranked by cross-validation (selection never looks at DS2):
 
-| model             | feature_set   |   f1_abnormal |   balanced_accuracy |   se_abnormal |   ppv_abnormal |   auroc |   cv_f1_abnormal |
-|:------------------|:--------------|--------------:|--------------------:|--------------:|---------------:|--------:|-----------------:|
-| Gradient Boosting | rr+morphology |         0.457 |               0.776 |         0.747 |          0.329 |   0.861 |            0.629 |
-| Random Forest     | rr+wavelet    |         0.494 |               0.783 |         0.718 |          0.377 |   0.814 |            0.628 |
-| Gradient Boosting | rr+wavelet    |         0.478 |               0.780 |         0.726 |          0.357 |   0.826 |            0.627 |
-| Gradient Boosting | all           |         0.490 |               0.783 |         0.721 |          0.371 |   0.845 |            0.623 |
-| Random Forest     | rr+amplitude  |         0.518 |               0.808 |         0.770 |          0.391 |   0.865 |            0.618 |
-| Random Forest     | all           |         0.470 |               0.773 |         0.715 |          0.350 |   0.823 |            0.614 |
-| Random Forest     | rr+morphology |         0.473 |               0.778 |         0.729 |          0.350 |   0.829 |            0.611 |
-| Gradient Boosting | rr+amplitude  |         0.472 |               0.790 |         0.769 |          0.341 |   0.861 |            0.598 |
-| Random Forest     | v0            |         0.526 |               0.803 |         0.744 |          0.407 |   0.810 |            0.593 |
-| MLP               | rr+amplitude  |         0.475 |               0.792 |         0.773 |          0.343 |   0.885 |            0.582 |
+| model             | feature_set           |   f1_abnormal |   balanced_accuracy |   se_abnormal |   ppv_abnormal |   auroc |   cv_f1_abnormal |
+|:------------------|:----------------------|--------------:|--------------------:|--------------:|---------------:|--------:|-----------------:|
+| Gradient Boosting | rr+wavelet+template   |         0.672 |               0.824 |         0.696 |          0.649 |   0.895 |            0.751 |
+| Random Forest     | rr+wavelet+template   |         0.671 |               0.821 |         0.689 |          0.653 |   0.876 |            0.740 |
+| Random Forest     | rr+amplitude+template |         0.658 |               0.824 |         0.702 |          0.619 |   0.902 |            0.701 |
+| Gradient Boosting | rr+amplitude+template |         0.661 |               0.830 |         0.716 |          0.614 |   0.907 |            0.700 |
+| Random Forest     | rr+template           |         0.641 |               0.816 |         0.692 |          0.596 |   0.920 |            0.696 |
+| MLP               | rr+wavelet+template   |         0.610 |               0.829 |         0.748 |          0.515 |   0.930 |            0.694 |
+| Gradient Boosting | rr+template           |         0.638 |               0.818 |         0.698 |          0.587 |   0.934 |            0.694 |
+| SVM (RBF)         | rr+amplitude+template |         0.690 |               0.916 |         0.930 |          0.548 |   0.965 |            0.693 |
+| MLP               | rr+amplitude+template |         0.718 |               0.914 |         0.908 |          0.594 |   0.975 |            0.670 |
+| SVM (RBF)         | rr+wavelet+template   |         0.594 |               0.847 |         0.811 |          0.468 |   0.942 |            0.666 |
 
 ![CV vs test](figures/cv_vs_test_binary.png)
 
 Feature sets (CV score across the models trained on each set):
 
-| feature_set   |   mean |   max |
-|:--------------|-------:|------:|
-| rr+morphology |  0.487 | 0.629 |
-| rr+wavelet    |  0.507 | 0.628 |
-| all           |  0.510 | 0.623 |
-| rr+amplitude  |  0.525 | 0.618 |
-| v0            |  0.528 | 0.593 |
-| rr            |  0.462 | 0.564 |
-| wavelet       |  0.396 | 0.488 |
-| waveform+rr   |  0.447 | 0.447 |
-| morphology    |  0.383 | 0.437 |
+| feature_set           |   mean |   max |
+|:----------------------|-------:|------:|
+| rr+wavelet+template   |  0.667 | 0.751 |
+| rr+amplitude+template |  0.661 | 0.701 |
+| rr+template           |  0.646 | 0.696 |
+| rr+morphology         |  0.487 | 0.629 |
+| rr+wavelet            |  0.507 | 0.628 |
+| all                   |  0.510 | 0.623 |
+| rr+amplitude          |  0.525 | 0.618 |
+| v0                    |  0.528 | 0.593 |
+| rr                    |  0.462 | 0.564 |
+| wavelet               |  0.396 | 0.488 |
+| waveform+rr           |  0.447 | 0.447 |
+| morphology            |  0.383 | 0.437 |
 
 ### AAMI 4-class (N, S, V, F)
 
@@ -62,77 +65,86 @@ Feature sets (CV score across the models trained on each set):
 
 Top 10 configurations, ranked by cross-validation (selection never looks at DS2):
 
-| model               | feature_set   |   macro_f1 |   balanced_accuracy |   f1_s |   f1_v |   f1_f |   cv_macro_f1 |
-|:--------------------|:--------------|-----------:|--------------------:|-------:|-------:|-------:|--------------:|
-| Gradient Boosting   | rr+wavelet    |      0.454 |               0.529 |  0.191 |  0.648 |  0.055 |         0.486 |
-| Gradient Boosting   | all           |      0.436 |               0.511 |  0.182 |  0.627 |  0.024 |         0.478 |
-| Gradient Boosting   | rr+morphology |      0.421 |               0.485 |  0.176 |  0.613 |  0.005 |         0.473 |
-| MLP                 | rr+amplitude  |      0.547 |               0.726 |  0.350 |  0.900 |  0.073 |         0.471 |
-| Random Forest       | rr+wavelet    |      0.497 |               0.637 |  0.178 |  0.784 |  0.117 |         0.468 |
-| Random Forest       | rr+morphology |      0.417 |               0.490 |  0.166 |  0.608 |  0.010 |         0.461 |
-| Logistic Regression | rr+amplitude  |      0.511 |               0.690 |  0.173 |  0.842 |  0.125 |         0.456 |
-| Random Forest       | all           |      0.432 |               0.514 |  0.174 |  0.629 |  0.028 |         0.454 |
-| Gradient Boosting   | rr+amplitude  |      0.462 |               0.513 |  0.158 |  0.764 |  0.020 |         0.451 |
-| SVM (RBF)           | rr+amplitude  |      0.554 |               0.707 |  0.469 |  0.812 |  0.057 |         0.451 |
+| model             | feature_set           |   macro_f1 |   balanced_accuracy |   f1_s |   f1_v |   f1_f |   cv_macro_f1 |
+|:------------------|:----------------------|-----------:|--------------------:|-------:|-------:|-------:|--------------:|
+| Gradient Boosting | rr+wavelet+template   |      0.584 |               0.598 |  0.182 |  0.933 |  0.254 |         0.543 |
+| Gradient Boosting | rr+amplitude+template |      0.566 |               0.600 |  0.181 |  0.893 |  0.229 |         0.536 |
+| MLP               | rr+amplitude+template |      0.603 |               0.698 |  0.432 |  0.817 |  0.219 |         0.521 |
+| Random Forest     | rr+amplitude+template |      0.572 |               0.616 |  0.182 |  0.926 |  0.228 |         0.517 |
+| Random Forest     | rr+wavelet+template   |      0.565 |               0.554 |  0.163 |  0.905 |  0.229 |         0.516 |
+| Gradient Boosting | rr+template           |      0.515 |               0.547 |  0.186 |  0.812 |  0.114 |         0.506 |
+| SVM (RBF)         | rr+amplitude+template |      0.593 |               0.752 |  0.496 |  0.828 |  0.118 |         0.498 |
+| Random Forest     | rr+template           |      0.525 |               0.569 |  0.174 |  0.857 |  0.124 |         0.493 |
+| LDA               | rr+amplitude+template |      0.539 |               0.664 |  0.240 |  0.866 |  0.144 |         0.493 |
+| MLP               | rr+wavelet+template   |      0.580 |               0.654 |  0.322 |  0.862 |  0.195 |         0.492 |
 
 ![CV vs test](figures/cv_vs_test_aami4.png)
 
 Feature sets (CV score across the models trained on each set):
 
-| feature_set   |   mean |   max |
-|:--------------|-------:|------:|
-| rr+wavelet    |  0.399 | 0.486 |
-| all           |  0.404 | 0.478 |
-| rr+morphology |  0.389 | 0.473 |
-| rr+amplitude  |  0.425 | 0.471 |
-| v0            |  0.396 | 0.445 |
-| rr            |  0.345 | 0.414 |
-| wavelet       |  0.333 | 0.395 |
-| morphology    |  0.308 | 0.370 |
-| waveform+rr   |  0.352 | 0.352 |
+| feature_set           |   mean |   max |
+|:----------------------|-------:|------:|
+| rr+wavelet+template   |  0.479 | 0.543 |
+| rr+amplitude+template |  0.494 | 0.536 |
+| rr+template           |  0.475 | 0.506 |
+| rr+wavelet            |  0.399 | 0.486 |
+| all                   |  0.404 | 0.478 |
+| rr+morphology         |  0.389 | 0.473 |
+| rr+amplitude          |  0.425 | 0.471 |
+| v0                    |  0.396 | 0.445 |
+| rr                    |  0.345 | 0.414 |
+| wavelet               |  0.333 | 0.395 |
+| morphology            |  0.308 | 0.370 |
+| waveform+rr           |  0.352 | 0.352 |
 
 ## 3. External databases (trained on DS1, tested on INCART and SVDB)
 
 ### Binary (Normal vs Abnormal): Abnormal F1
 
-| model               | feature_set   |   incartdb |   svdb |
-|:--------------------|:--------------|-----------:|-------:|
-| Logistic Regression | v0            |      0.802 |  0.469 |
-| Logistic Regression | rr+amplitude  |      0.772 |  0.482 |
-| KNN                 | rr            |      0.755 |  0.696 |
-| Random Forest       | rr+morphology |      0.743 |  0.545 |
-| Gradient Boosting   | all           |      0.738 |  0.578 |
-| Random Forest       | rr            |      0.726 |  0.665 |
-| Gradient Boosting   | rr+morphology |      0.721 |  0.557 |
-| Random Forest       | rr+wavelet    |      0.718 |  0.472 |
-| Logistic Regression | rr            |      0.713 |  0.748 |
-| MLP                 | rr            |      0.710 |  0.707 |
+| model               | feature_set           |   incartdb |   svdb |
+|:--------------------|:----------------------|-----------:|-------:|
+| Logistic Regression | v0                    |      0.802 |  0.469 |
+| Gradient Boosting   | rr+wavelet+template   |      0.795 |  0.701 |
+| Logistic Regression | rr+amplitude          |      0.772 |  0.482 |
+| KNN                 | rr+amplitude+template |      0.757 |  0.512 |
+| KNN                 | rr                    |      0.755 |  0.696 |
+| Random Forest       | rr+wavelet+template   |      0.752 |  0.642 |
+| Random Forest       | rr+morphology         |      0.743 |  0.545 |
+| Gradient Boosting   | all                   |      0.738 |  0.578 |
+| Random Forest       | rr                    |      0.726 |  0.665 |
+| KNN                 | rr+template           |      0.722 |  0.465 |
 
 ### AAMI 4-class (N, S, V, F): Macro F1
 
-| model             | feature_set   |   incartdb |   svdb |
-|:------------------|:--------------|-----------:|-------:|
-| Gradient Boosting | rr+wavelet    |      0.565 |  0.398 |
-| Gradient Boosting | all           |      0.562 |  0.405 |
-| Gradient Boosting | rr+morphology |      0.539 |  0.409 |
-| Random Forest     | all           |      0.522 |  0.383 |
-| Random Forest     | rr+wavelet    |      0.519 |  0.377 |
-| MLP               | rr+amplitude  |      0.515 |  0.441 |
-| Random Forest     | rr+morphology |      0.515 |  0.410 |
-| Gradient Boosting | v0            |      0.508 |  0.400 |
-| Gradient Boosting | rr+amplitude  |      0.503 |  0.416 |
-| KNN               | v0            |      0.495 |  0.340 |
+| model             | feature_set           |   incartdb |   svdb |
+|:------------------|:----------------------|-----------:|-------:|
+| Gradient Boosting | rr+wavelet+template   |      0.644 |  0.543 |
+| Random Forest     | rr+wavelet+template   |      0.600 |  0.503 |
+| Gradient Boosting | rr+template           |      0.594 |  0.537 |
+| Gradient Boosting | rr+amplitude+template |      0.587 |  0.562 |
+| Gradient Boosting | rr+wavelet            |      0.565 |  0.398 |
+| Gradient Boosting | all                   |      0.562 |  0.405 |
+| Random Forest     | rr+template           |      0.560 |  0.547 |
+| Random Forest     | rr+amplitude+template |      0.559 |  0.557 |
+| MLP               | rr+template           |      0.540 |  0.506 |
+| Gradient Boosting | rr+morphology         |      0.539 |  0.409 |
 
 ## 4. Hyperparameter tuning (top 3 configurations per task, by validation score)
 
-| task   | model               | feature_set   | params                                       |    cv |   incartdb |   svdb |   validation |
-|:-------|:--------------------|:--------------|:---------------------------------------------|------:|-----------:|-------:|-------------:|
-| binary | KNN                 | rr            | {"n_neighbors": 31}                          | 0.600 |      0.800 |  0.722 |        0.707 |
-| binary | Logistic Regression | rr            | {"C": 1.0}                                   | 0.564 |      0.713 |  0.748 |        0.675 |
-| binary | Gradient Boosting   | all           | {"learning_rate": 0.1, "max_leaf_nodes": 63} | 0.629 |      0.753 |  0.581 |        0.654 |
-| aami4  | Gradient Boosting   | rr+wavelet    | {"learning_rate": 0.1, "max_leaf_nodes": 15} | 0.484 |      0.578 |  0.407 |        0.490 |
-| aami4  | MLP                 | rr+amplitude  | {"alpha": 0.01, "hidden_layer_sizes": [64]}  | 0.479 |      0.509 |  0.468 |        0.485 |
-| aami4  | Gradient Boosting   | all           | {"learning_rate": 0.1, "max_leaf_nodes": 15} | 0.478 |      0.566 |  0.411 |        0.485 |
+| task   | model               | feature_set           | params                                          |    cv |   incartdb |   svdb |   validation |
+|:-------|:--------------------|:----------------------|:------------------------------------------------|------:|-----------:|-------:|-------------:|
+| binary | Gradient Boosting   | rr+wavelet+template   | {"learning_rate": 0.1, "max_leaf_nodes": 31}    | 0.756 |      0.822 |  0.709 |        0.762 |
+| binary | Random Forest       | rr+wavelet+template   | {"max_features": "sqrt", "min_samples_leaf": 1} | 0.746 |      0.832 |  0.654 |        0.744 |
+| binary | Gradient Boosting   | rr+amplitude+template | {"learning_rate": 0.1, "max_leaf_nodes": 63}    | 0.712 |      0.740 |  0.773 |        0.742 |
+| binary | KNN                 | rr                    | {"n_neighbors": 31}                             | 0.600 |      0.800 |  0.722 |        0.707 |
+| binary | Logistic Regression | rr                    | {"C": 1.0}                                      | 0.564 |      0.713 |  0.748 |        0.675 |
+| binary | Gradient Boosting   | all                   | {"learning_rate": 0.1, "max_leaf_nodes": 63}    | 0.629 |      0.753 |  0.581 |        0.654 |
+| aami4  | Gradient Boosting   | rr+wavelet+template   | {"learning_rate": 0.05, "max_leaf_nodes": 15}   | 0.542 |      0.663 |  0.541 |        0.582 |
+| aami4  | Gradient Boosting   | rr+amplitude+template | {"learning_rate": 0.1, "max_leaf_nodes": 15}    | 0.545 |      0.587 |  0.571 |        0.567 |
+| aami4  | Gradient Boosting   | rr+template           | {"learning_rate": 0.1, "max_leaf_nodes": 15}    | 0.522 |      0.579 |  0.545 |        0.548 |
+| aami4  | Gradient Boosting   | rr+wavelet            | {"learning_rate": 0.1, "max_leaf_nodes": 15}    | 0.484 |      0.578 |  0.407 |        0.490 |
+| aami4  | MLP                 | rr+amplitude          | {"alpha": 0.01, "hidden_layer_sizes": [64]}     | 0.479 |      0.509 |  0.468 |        0.485 |
+| aami4  | Gradient Boosting   | all                   | {"learning_rate": 0.1, "max_leaf_nodes": 15}    | 0.478 |      0.566 |  0.411 |        0.485 |
 
 ## 5. Final leaderboard on DS2 with 95% confidence intervals
 
@@ -140,80 +152,80 @@ Each model with its best feature set (by validation score). `p_vs_best` is the s
 
 ### Binary (Normal vs Abnormal)
 
-| metric      | model                                 |   value |   ci_low |   ci_high |   p_vs_best |
-|:------------|:--------------------------------------|--------:|---------:|----------:|------------:|
-| f1_abnormal | v0 baseline: Logistic Regression [v0] |   0.730 |    0.560 |     0.882 |     nan     |
-| f1_abnormal | Logistic Regression [rr]              |   0.715 |    0.509 |     0.852 |       0.389 |
-| f1_abnormal | SVM (RBF) [rr]                        |   0.681 |    0.494 |     0.800 |       0.272 |
-| f1_abnormal | LDA [v0]                              |   0.653 |    0.383 |     0.842 |       0.069 |
-| f1_abnormal | KNN [rr] tuned                        |   0.634 |    0.476 |     0.791 |       0.016 |
-| f1_abnormal | KNN [rr]                              |   0.583 |    0.404 |     0.758 |       0.000 |
-| f1_abnormal | 1D CNN [waveform+rr]                  |   0.544 |    0.357 |     0.748 |       0.006 |
-| f1_abnormal | MLP [rr]                              |   0.500 |    0.291 |     0.699 |       0.000 |
-| f1_abnormal | Gradient Boosting [all]               |   0.490 |    0.319 |     0.707 |       0.002 |
-| f1_abnormal | Decision Tree [rr+amplitude]          |   0.484 |    0.325 |     0.681 |       0.000 |
-| f1_abnormal | Random Forest [rr+morphology]         |   0.473 |    0.323 |     0.665 |       0.000 |
-| f1_abnormal | Naive Bayes [rr+amplitude]            |   0.448 |    0.202 |     0.661 |       0.000 |
+| metric      | model                                         |   value |   ci_low |   ci_high |   p_vs_best |
+|:------------|:----------------------------------------------|--------:|---------:|----------:|------------:|
+| f1_abnormal | v0 baseline: Logistic Regression [v0]         |   0.730 |    0.560 |     0.882 |     nan     |
+| f1_abnormal | MLP [rr+amplitude+template]                   |   0.718 |    0.493 |     0.875 |       0.424 |
+| f1_abnormal | Logistic Regression [rr]                      |   0.715 |    0.509 |     0.852 |       0.389 |
+| f1_abnormal | SVM (RBF) [rr+amplitude+template]             |   0.690 |    0.460 |     0.895 |       0.360 |
+| f1_abnormal | Gradient Boosting [rr+wavelet+template] tuned |   0.678 |    0.408 |     0.894 |       0.233 |
+| f1_abnormal | Gradient Boosting [rr+wavelet+template]       |   0.672 |    0.407 |     0.884 |       0.203 |
+| f1_abnormal | Random Forest [rr+wavelet+template]           |   0.671 |    0.395 |     0.891 |       0.202 |
+| f1_abnormal | LDA [rr+template]                             |   0.586 |    0.375 |     0.783 |       0.002 |
+| f1_abnormal | KNN [rr]                                      |   0.583 |    0.404 |     0.758 |       0.000 |
+| f1_abnormal | Naive Bayes [rr+template]                     |   0.574 |    0.313 |     0.786 |       0.004 |
+| f1_abnormal | 1D CNN [waveform+rr]                          |   0.544 |    0.357 |     0.748 |       0.006 |
+| f1_abnormal | Decision Tree [rr+wavelet+template]           |   0.499 |    0.315 |     0.723 |       0.000 |
 
 ![Leaderboard](figures/leaderboard_binary.png)
 
 ![Confusion](figures/confusion_binary.png)
 
-Every metric of the final model (params: `{"n_neighbors": 31}`):
+Every metric of the final model (params: `{"learning_rate": 0.1, "max_leaf_nodes": 31}`):
 
 | metric            |   value |   ci_low |   ci_high |
 |:------------------|--------:|---------:|----------:|
-| accuracy          |   0.913 |    0.858 |     0.965 |
-| balanced_accuracy |   0.805 |    0.695 |     0.949 |
-| macro_f1          |   0.793 |    0.706 |     0.885 |
-| se_normal         |   0.945 |    0.900 |     0.984 |
-| ppv_normal        |   0.957 |    0.902 |     0.996 |
-| f1_normal         |   0.951 |    0.917 |     0.981 |
-| se_abnormal       |   0.664 |    0.429 |     0.940 |
-| ppv_abnormal      |   0.607 |    0.411 |     0.821 |
-| f1_abnormal       |   0.634 |    0.476 |     0.791 |
-| specificity       |   0.945 |    0.900 |     0.984 |
+| accuracy          |   0.925 |    0.856 |     0.980 |
+| balanced_accuracy |   0.825 |    0.661 |     0.973 |
+| macro_f1          |   0.818 |    0.666 |     0.941 |
+| se_normal         |   0.955 |    0.900 |     0.993 |
+| ppv_normal        |   0.961 |    0.893 |     0.998 |
+| f1_normal         |   0.958 |    0.915 |     0.989 |
+| se_abnormal       |   0.695 |    0.386 |     0.980 |
+| ppv_abnormal      |   0.662 |    0.381 |     0.936 |
+| f1_abnormal       |   0.678 |    0.408 |     0.894 |
+| specificity       |   0.955 |    0.900 |     0.993 |
 
 ### AAMI 4-class (N, S, V, F)
 
-| metric   | model                                 |   value |   ci_low |   ci_high |   p_vs_best |
-|:---------|:--------------------------------------|--------:|---------:|----------:|------------:|
-| macro_f1 | SVM (RBF) [rr+amplitude]              |   0.554 |    0.437 |     0.602 |     nan     |
-| macro_f1 | MLP [rr+amplitude]                    |   0.533 |    0.467 |     0.575 |       0.358 |
-| macro_f1 | v0 baseline: Logistic Regression [v0] |   0.521 |    0.458 |     0.572 |       0.307 |
-| macro_f1 | Logistic Regression [rr+amplitude]    |   0.511 |    0.434 |     0.578 |       0.364 |
-| macro_f1 | LDA [rr+amplitude]                    |   0.490 |    0.415 |     0.543 |       0.075 |
-| macro_f1 | Gradient Boosting [rr+wavelet]        |   0.454 |    0.363 |     0.587 |       0.220 |
-| macro_f1 | Gradient Boosting [rr+wavelet] tuned  |   0.453 |    0.360 |     0.591 |       0.212 |
-| macro_f1 | Decision Tree [v0]                    |   0.427 |    0.347 |     0.482 |       0.001 |
-| macro_f1 | KNN [rr]                              |   0.417 |    0.351 |     0.485 |       0.028 |
-| macro_f1 | Random Forest [rr+morphology]         |   0.417 |    0.330 |     0.527 |       0.035 |
-| macro_f1 | 1D CNN [waveform+rr]                  |   0.386 |    0.311 |     0.477 |       0.000 |
-| macro_f1 | Naive Bayes [rr+amplitude]            |   0.368 |    0.289 |     0.431 |       0.001 |
+| metric   | model                                         |   value |   ci_low |   ci_high |   p_vs_best |
+|:---------|:----------------------------------------------|--------:|---------:|----------:|------------:|
+| macro_f1 | MLP [rr+amplitude+template]                   |   0.603 |    0.465 |     0.701 |     nan     |
+| macro_f1 | SVM (RBF) [rr+amplitude+template]             |   0.593 |    0.469 |     0.683 |       0.377 |
+| macro_f1 | Gradient Boosting [rr+wavelet+template] tuned |   0.586 |    0.482 |     0.688 |       0.489 |
+| macro_f1 | Gradient Boosting [rr+wavelet+template]       |   0.584 |    0.485 |     0.700 |       0.484 |
+| macro_f1 | Random Forest [rr+amplitude+template]         |   0.572 |    0.481 |     0.669 |       0.448 |
+| macro_f1 | LDA [rr+amplitude+template]                   |   0.539 |    0.450 |     0.621 |       0.092 |
+| macro_f1 | Decision Tree [rr+amplitude+template]         |   0.538 |    0.477 |     0.584 |       0.109 |
+| macro_f1 | v0 baseline: Logistic Regression [v0]         |   0.521 |    0.458 |     0.572 |       0.136 |
+| macro_f1 | KNN [rr+amplitude+template]                   |   0.516 |    0.435 |     0.555 |       0.058 |
+| macro_f1 | Logistic Regression [rr+template]             |   0.481 |    0.419 |     0.537 |       0.017 |
+| macro_f1 | Naive Bayes [rr+template]                     |   0.422 |    0.341 |     0.468 |       0.000 |
+| macro_f1 | 1D CNN [waveform+rr]                          |   0.386 |    0.311 |     0.477 |       0.007 |
 
 ![Leaderboard](figures/leaderboard_aami4.png)
 
 ![Confusion](figures/confusion_aami4.png)
 
-Every metric of the final model (params: `{"learning_rate": 0.1, "max_leaf_nodes": 15}`):
+Every metric of the final model (params: `{"learning_rate": 0.05, "max_leaf_nodes": 15}`):
 
 | metric            |   value |   ci_low |   ci_high |
 |:------------------|--------:|---------:|----------:|
-| accuracy          |   0.853 |    0.709 |     0.966 |
-| balanced_accuracy |   0.529 |    0.478 |     0.706 |
-| macro_f1          |   0.453 |    0.360 |     0.591 |
-| se_n              |   0.881 |    0.726 |     0.978 |
-| ppv_n             |   0.960 |    0.889 |     0.998 |
-| f1_n              |   0.919 |    0.824 |     0.982 |
-| se_s              |   0.150 |    0.024 |     0.808 |
-| ppv_s             |   0.261 |    0.061 |     0.440 |
-| f1_s              |   0.191 |    0.035 |     0.500 |
-| se_v              |   0.963 |    0.923 |     0.980 |
-| ppv_v             |   0.497 |    0.202 |     0.968 |
-| f1_v              |   0.656 |    0.334 |     0.966 |
-| se_f              |   0.121 |    0.000 |     0.385 |
-| ppv_f             |   0.029 |    0.000 |     0.450 |
-| f1_f              |   0.048 |    0.000 |     0.181 |
+| accuracy          |   0.933 |    0.871 |     0.979 |
+| balanced_accuracy |   0.591 |    0.507 |     0.728 |
+| macro_f1          |   0.586 |    0.482 |     0.688 |
+| se_n              |   0.971 |    0.945 |     0.991 |
+| ppv_n             |   0.959 |    0.893 |     0.997 |
+| f1_n              |   0.965 |    0.928 |     0.990 |
+| se_s              |   0.139 |    0.025 |     0.719 |
+| ppv_s             |   0.249 |    0.056 |     0.543 |
+| f1_s              |   0.178 |    0.040 |     0.547 |
+| se_v              |   0.959 |    0.905 |     0.984 |
+| ppv_v             |   0.896 |    0.698 |     0.972 |
+| f1_v              |   0.926 |    0.800 |     0.970 |
+| se_f              |   0.295 |    0.000 |     0.307 |
+| ppv_f             |   0.257 |    0.000 |     0.745 |
+| f1_f              |   0.275 |    0.000 |     0.428 |
 
 ## 6. Evaluation protocol: intra-patient vs inter-patient
 
@@ -223,26 +235,28 @@ Intra-patient = random 5-fold split of all MIT-BIH beats (beats of one patient l
 
 Macro F1 under both protocols:
 
-| task   | model               |   inter-patient |   intra-patient |    gap |
-|:-------|:--------------------|----------------:|----------------:|-------:|
-| aami4  | 1D CNN              |           0.390 |           0.812 |  0.422 |
-| aami4  | Decision Tree       |           0.426 |           0.728 |  0.301 |
-| aami4  | Gradient Boosting   |           0.454 |           0.946 |  0.492 |
-| aami4  | KNN                 |           0.433 |           0.880 |  0.447 |
-| aami4  | Logistic Regression |           0.401 |           0.617 |  0.216 |
-| aami4  | MLP                 |           0.464 |           0.771 |  0.307 |
-| aami4  | Naive Bayes         |           0.407 |           0.538 |  0.132 |
-| aami4  | Random Forest       |           0.497 |           0.887 |  0.390 |
-| aami4  | SVM (RBF)           |           0.521 |           0.792 |  0.271 |
-| binary | 1D CNN              |           0.695 |           0.962 |  0.266 |
-| binary | Decision Tree       |           0.739 |           0.859 |  0.120 |
-| binary | Gradient Boosting   |           0.750 |           0.890 |  0.141 |
-| binary | KNN                 |           0.761 |           0.908 |  0.147 |
-| binary | Logistic Regression |           0.835 |           0.827 | -0.009 |
-| binary | MLP                 |           0.709 |           0.857 |  0.148 |
-| binary | Naive Bayes         |           0.566 |           0.708 |  0.142 |
-| binary | Random Forest       |           0.767 |           0.886 |  0.120 |
-| binary | SVM (RBF)           |           0.815 |           0.843 |  0.029 |
+| task   | model               |   inter-patient |   intra-patient |   gap |
+|:-------|:--------------------|----------------:|----------------:|------:|
+| aami4  | 1D CNN              |           0.390 |           0.812 | 0.422 |
+| aami4  | Decision Tree       |           0.499 |           0.710 | 0.211 |
+| aami4  | Gradient Boosting   |           0.584 |           0.948 | 0.364 |
+| aami4  | KNN                 |           0.497 |           0.893 | 0.396 |
+| aami4  | LDA                 |           0.505 |           0.590 | 0.085 |
+| aami4  | Logistic Regression |           0.506 |           0.664 | 0.158 |
+| aami4  | MLP                 |           0.580 |           0.815 | 0.234 |
+| aami4  | Naive Bayes         |           0.470 |           0.597 | 0.127 |
+| aami4  | Random Forest       |           0.565 |           0.899 | 0.335 |
+| aami4  | SVM (RBF)           |           0.543 |           0.808 | 0.265 |
+| binary | 1D CNN              |           0.695 |           0.962 | 0.266 |
+| binary | Decision Tree       |           0.701 |           0.940 | 0.239 |
+| binary | Gradient Boosting   |           0.814 |           0.985 | 0.171 |
+| binary | KNN                 |           0.769 |           0.958 | 0.190 |
+| binary | LDA                 |           0.782 |           0.850 | 0.068 |
+| binary | Logistic Regression |           0.743 |           0.883 | 0.141 |
+| binary | MLP                 |           0.774 |           0.964 | 0.190 |
+| binary | Naive Bayes         |           0.767 |           0.796 | 0.029 |
+| binary | Random Forest       |           0.814 |           0.975 | 0.162 |
+| binary | SVM (RBF)           |           0.760 |           0.948 | 0.188 |
 
 ## 7. Data sources: training on one database, testing on another
 
@@ -254,24 +268,24 @@ Cells where the test database is also a training source use 5-fold record-groupe
 
 | train              | test      | evaluation        |   f1_abnormal |   se_abnormal |   ppv_abnormal |   specificity |
 |:-------------------|:----------|:------------------|--------------:|--------------:|---------------:|--------------:|
-| MITDB-DS1          | MITDB-DS2 | held-out database |         0.634 |         0.664 |          0.607 |         0.945 |
-| MITDB-DS1          | INCART    | held-out database |         0.800 |         0.867 |          0.743 |         0.957 |
-| MITDB-DS1          | SVDB      | held-out database |         0.722 |         0.726 |          0.718 |         0.961 |
-| INCART             | MITDB-DS2 | held-out database |         0.649 |         0.661 |          0.638 |         0.952 |
-| INCART             | INCART    | record-grouped CV |         0.856 |         0.905 |          0.813 |         0.970 |
-| INCART             | SVDB      | held-out database |         0.765 |         0.834 |          0.707 |         0.953 |
-| SVDB               | MITDB-DS2 | held-out database |         0.628 |         0.724 |          0.555 |         0.926 |
-| SVDB               | INCART    | held-out database |         0.748 |         0.928 |          0.627 |         0.920 |
-| SVDB               | SVDB      | record-grouped CV |         0.769 |         0.848 |          0.704 |         0.951 |
-| MITDB-DS1 + INCART | MITDB-DS2 | held-out database |         0.637 |         0.680 |          0.600 |         0.942 |
-| MITDB-DS1 + INCART | INCART    | record-grouped CV |         0.820 |         0.907 |          0.748 |         0.956 |
-| MITDB-DS1 + INCART | SVDB      | held-out database |         0.738 |         0.831 |          0.664 |         0.943 |
-| MITDB-DS1 + SVDB   | MITDB-DS2 | held-out database |         0.625 |         0.745 |          0.538 |         0.918 |
-| MITDB-DS1 + SVDB   | INCART    | held-out database |         0.709 |         0.934 |          0.571 |         0.899 |
-| MITDB-DS1 + SVDB   | SVDB      | record-grouped CV |         0.741 |         0.835 |          0.666 |         0.943 |
-| All three          | MITDB-DS2 | held-out database |         0.602 |         0.698 |          0.529 |         0.921 |
-| All three          | INCART    | record-grouped CV |         0.771 |         0.935 |          0.656 |         0.929 |
-| All three          | SVDB      | record-grouped CV |         0.734 |         0.859 |          0.640 |         0.934 |
+| MITDB-DS1          | MITDB-DS2 | held-out database |         0.678 |         0.695 |          0.662 |         0.955 |
+| MITDB-DS1          | INCART    | held-out database |         0.822 |         0.989 |          0.703 |         0.940 |
+| MITDB-DS1          | SVDB      | held-out database |         0.709 |         0.643 |          0.788 |         0.976 |
+| INCART             | MITDB-DS2 | held-out database |         0.737 |         0.681 |          0.803 |         0.979 |
+| INCART             | INCART    | record-grouped CV |         0.957 |         0.982 |          0.933 |         0.990 |
+| INCART             | SVDB      | held-out database |         0.754 |         0.736 |          0.773 |         0.971 |
+| SVDB               | MITDB-DS2 | held-out database |         0.689 |         0.773 |          0.621 |         0.940 |
+| SVDB               | INCART    | held-out database |         0.830 |         0.987 |          0.716 |         0.944 |
+| SVDB               | SVDB      | record-grouped CV |         0.740 |         0.838 |          0.662 |         0.942 |
+| MITDB-DS1 + INCART | MITDB-DS2 | held-out database |         0.712 |         0.694 |          0.731 |         0.968 |
+| MITDB-DS1 + INCART | INCART    | record-grouped CV |         0.939 |         0.989 |          0.894 |         0.983 |
+| MITDB-DS1 + INCART | SVDB      | held-out database |         0.772 |         0.726 |          0.824 |         0.979 |
+| MITDB-DS1 + SVDB   | MITDB-DS2 | held-out database |         0.726 |         0.770 |          0.688 |         0.955 |
+| MITDB-DS1 + SVDB   | INCART    | held-out database |         0.804 |         0.992 |          0.676 |         0.931 |
+| MITDB-DS1 + SVDB   | SVDB      | record-grouped CV |         0.729 |         0.836 |          0.646 |         0.938 |
+| All three          | MITDB-DS2 | held-out database |         0.705 |         0.734 |          0.678 |         0.956 |
+| All three          | INCART    | record-grouped CV |         0.903 |         0.990 |          0.830 |         0.971 |
+| All three          | SVDB      | record-grouped CV |         0.772 |         0.844 |          0.711 |         0.953 |
 
 ### AAMI 4-class (N, S, V, F)
 
@@ -279,24 +293,24 @@ Cells where the test database is also a training source use 5-fold record-groupe
 
 | train              | test      | evaluation        |   macro_f1 |   se_s |   ppv_s |   se_v |   ppv_v |   se_f |
 |:-------------------|:----------|:------------------|-----------:|-------:|--------:|-------:|--------:|-------:|
-| MITDB-DS1          | MITDB-DS2 | held-out database |      0.453 |  0.150 |   0.261 |  0.963 |   0.497 |  0.121 |
-| MITDB-DS1          | INCART    | held-out database |      0.578 |  0.761 |   0.327 |  0.869 |   0.803 |  0.183 |
-| MITDB-DS1          | SVDB      | held-out database |      0.407 |  0.196 |   0.554 |  0.908 |   0.273 |  0.000 |
-| INCART             | MITDB-DS2 | held-out database |      0.505 |  0.117 |   0.452 |  0.990 |   0.457 |  0.178 |
-| INCART             | INCART    | record-grouped CV |      0.728 |  0.828 |   0.666 |  0.984 |   0.918 |  0.169 |
-| INCART             | SVDB      | held-out database |      0.369 |  0.136 |   0.715 |  0.955 |   0.220 |  0.000 |
-| SVDB               | MITDB-DS2 | held-out database |      0.535 |  0.365 |   0.225 |  0.912 |   0.898 |  0.000 |
-| SVDB               | INCART    | held-out database |      0.541 |  0.910 |   0.162 |  0.905 |   0.938 |  0.000 |
-| SVDB               | SVDB      | record-grouped CV |      0.512 |  0.584 |   0.511 |  0.849 |   0.423 |  0.000 |
-| MITDB-DS1 + INCART | MITDB-DS2 | held-out database |      0.631 |  0.133 |   0.221 |  0.980 |   0.818 |  0.522 |
-| MITDB-DS1 + INCART | INCART    | record-grouped CV |      0.700 |  0.844 |   0.559 |  0.985 |   0.964 |  0.228 |
-| MITDB-DS1 + INCART | SVDB      | held-out database |      0.408 |  0.209 |   0.593 |  0.944 |   0.266 |  0.000 |
-| MITDB-DS1 + SVDB   | MITDB-DS2 | held-out database |      0.531 |  0.374 |   0.243 |  0.936 |   0.821 |  0.000 |
-| MITDB-DS1 + SVDB   | INCART    | held-out database |      0.524 |  0.844 |   0.153 |  0.879 |   0.869 |  0.027 |
-| MITDB-DS1 + SVDB   | SVDB      | record-grouped CV |      0.503 |  0.559 |   0.503 |  0.885 |   0.399 |  0.000 |
-| All three          | MITDB-DS2 | held-out database |      0.576 |  0.298 |   0.242 |  0.952 |   0.915 |  0.140 |
-| All three          | INCART    | record-grouped CV |      0.610 |  0.856 |   0.292 |  0.956 |   0.963 |  0.201 |
-| All three          | SVDB      | record-grouped CV |      0.515 |  0.559 |   0.559 |  0.885 |   0.409 |  0.000 |
+| MITDB-DS1          | MITDB-DS2 | held-out database |      0.586 |  0.139 |   0.249 |  0.959 |   0.896 |  0.295 |
+| MITDB-DS1          | INCART    | held-out database |      0.663 |  0.747 |   0.525 |  0.982 |   0.902 |  0.347 |
+| MITDB-DS1          | SVDB      | held-out database |      0.541 |  0.344 |   0.597 |  0.821 |   0.715 |  0.000 |
+| INCART             | MITDB-DS2 | held-out database |      0.652 |  0.125 |   0.256 |  0.966 |   0.912 |  0.413 |
+| INCART             | INCART    | record-grouped CV |      0.737 |  0.873 |   0.647 |  0.979 |   0.970 |  0.205 |
+| INCART             | SVDB      | held-out database |      0.579 |  0.411 |   0.701 |  0.852 |   0.797 |  0.000 |
+| SVDB               | MITDB-DS2 | held-out database |      0.551 |  0.457 |   0.239 |  0.974 |   0.901 |  0.000 |
+| SVDB               | INCART    | held-out database |      0.533 |  0.879 |   0.157 |  0.916 |   0.884 |  0.000 |
+| SVDB               | SVDB      | record-grouped CV |      0.571 |  0.655 |   0.487 |  0.827 |   0.712 |  0.000 |
+| MITDB-DS1 + INCART | MITDB-DS2 | held-out database |      0.658 |  0.136 |   0.164 |  0.964 |   0.914 |  0.493 |
+| MITDB-DS1 + INCART | INCART    | record-grouped CV |      0.690 |  0.879 |   0.537 |  0.992 |   0.942 |  0.265 |
+| MITDB-DS1 + INCART | SVDB      | held-out database |      0.570 |  0.398 |   0.613 |  0.840 |   0.815 |  0.000 |
+| MITDB-DS1 + SVDB   | MITDB-DS2 | held-out database |      0.557 |  0.427 |   0.271 |  0.975 |   0.890 |  0.003 |
+| MITDB-DS1 + SVDB   | INCART    | held-out database |      0.541 |  0.868 |   0.144 |  0.895 |   0.864 |  0.205 |
+| MITDB-DS1 + SVDB   | SVDB      | record-grouped CV |      0.575 |  0.659 |   0.470 |  0.847 |   0.746 |  0.000 |
+| All three          | MITDB-DS2 | held-out database |      0.644 |  0.239 |   0.186 |  0.963 |   0.905 |  0.349 |
+| All three          | INCART    | record-grouped CV |      0.636 |  0.869 |   0.336 |  0.986 |   0.925 |  0.279 |
+| All three          | SVDB      | record-grouped CV |      0.586 |  0.669 |   0.460 |  0.840 |   0.834 |  0.000 |
 
 ## 8. Beat detection and the full pipeline
 
@@ -311,39 +325,49 @@ Pan-Tompkins R-peak detection against every annotated beat (150 ms matching wind
 
 The default classifier (trained on DS1 annotations) on DS2, with beats from the detector vs from the annotations:
 
-| task   | model             | feature_set   | beats     |   missed_beats |   extra_detections |   macro_f1 |   balanced_accuracy |
-|:-------|:------------------|:--------------|:----------|---------------:|-------------------:|-----------:|--------------------:|
-| binary | KNN               | rr            | detected  |            123 |                149 |      0.779 |               0.792 |
-| binary | KNN               | rr            | annotated |              0 |                  0 |      0.793 |               0.805 |
-| aami4  | Gradient Boosting | rr+wavelet    | detected  |            123 |                149 |      0.451 |               0.529 |
-| aami4  | Gradient Boosting | rr+wavelet    | annotated |              0 |                  0 |      0.453 |               0.529 |
+| task   | model             | feature_set         | beats     |   missed_beats |   extra_detections |   macro_f1 |   balanced_accuracy |
+|:-------|:------------------|:--------------------|:----------|---------------:|-------------------:|-----------:|--------------------:|
+| binary | Gradient Boosting | rr+wavelet+template | detected  |            123 |                149 |      0.816 |               0.824 |
+| binary | Gradient Boosting | rr+wavelet+template | annotated |              0 |                  0 |      0.818 |               0.825 |
+| aami4  | Gradient Boosting | rr+wavelet+template | detected  |            123 |                149 |      0.586 |               0.593 |
+| aami4  | Gradient Boosting | rr+wavelet+template | annotated |              0 |                  0 |      0.586 |               0.591 |
 
 ## 9. Bundle-branch block beats (N, LBBB, RBBB, S, V, F; DS1 -> DS2)
 
 Only MIT-BIH labels left and right bundle-branch block beats, so the configuration is chosen by cross-validation on DS1 alone. Ranked by that score:
 
-| model               | feature_set   |   macro_f1 |   f1_n |   f1_lbbb |   f1_rbbb |   f1_s |   f1_v |   f1_f |   cv_macro_f1 |
-|:--------------------|:--------------|-----------:|-------:|----------:|----------:|-------:|-------:|-------:|--------------:|
-| Logistic Regression | rr+amplitude  |      0.412 |  0.749 |     0.261 |     0.234 |  0.260 |  0.845 |  0.124 |         0.312 |
-| Gradient Boosting   | rr+wavelet    |      0.307 |  0.821 |     0.002 |     0.001 |  0.187 |  0.817 |  0.015 |         0.310 |
-| LDA                 | all           |      0.296 |  0.718 |     0.008 |     0.007 |  0.182 |  0.773 |  0.088 |         0.306 |
-| Gradient Boosting   | rr+morphology |      0.267 |  0.799 |     0.000 |     0.061 |  0.184 |  0.551 |  0.004 |         0.303 |
-| Random Forest       | rr+wavelet    |      0.323 |  0.796 |     0.001 |     0.000 |  0.179 |  0.865 |  0.099 |         0.303 |
-| Gradient Boosting   | all           |      0.320 |  0.804 |     0.000 |     0.166 |  0.186 |  0.698 |  0.065 |         0.302 |
-| Random Forest       | rr+morphology |      0.278 |  0.764 |     0.001 |     0.131 |  0.170 |  0.583 |  0.017 |         0.300 |
-| Random Forest       | all           |      0.267 |  0.764 |     0.001 |     0.025 |  0.174 |  0.606 |  0.035 |         0.299 |
-| Logistic Regression | rr+wavelet    |      0.350 |  0.787 |     0.011 |     0.504 |  0.177 |  0.556 |  0.067 |         0.297 |
-| SVM (RBF)           | rr+amplitude  |      0.414 |  0.769 |     0.036 |     0.342 |  0.461 |  0.822 |  0.055 |         0.291 |
-| LDA                 | rr+wavelet    |      0.225 |  0.709 |     0.015 |     0.001 |  0.174 |  0.374 |  0.078 |         0.291 |
-| Logistic Regression | rr+morphology |      0.345 |  0.800 |     0.018 |     0.509 |  0.151 |  0.511 |  0.078 |         0.287 |
-| Random Forest       | rr+amplitude  |      0.300 |  0.725 |     0.001 |     0.021 |  0.169 |  0.821 |  0.067 |         0.284 |
-| Gradient Boosting   | rr+amplitude  |      0.284 |  0.727 |     0.001 |     0.000 |  0.172 |  0.775 |  0.028 |         0.281 |
-| LDA                 | rr+morphology |      0.266 |  0.689 |     0.015 |     0.341 |  0.119 |  0.361 |  0.072 |         0.261 |
-| LDA                 | rr+amplitude  |      0.334 |  0.715 |     0.015 |     0.255 |  0.126 |  0.789 |  0.103 |         0.258 |
-| SVM (RBF)           | rr+wavelet    |      0.358 |  0.786 |     0.003 |     0.220 |  0.344 |  0.737 |  0.056 |         0.256 |
-| SVM (RBF)           | rr+morphology |      0.339 |  0.752 |     0.000 |     0.276 |  0.460 |  0.488 |  0.058 |         0.242 |
-| SVM (RBF)           | all           |      0.352 |  0.791 |     0.000 |     0.291 |  0.347 |  0.634 |  0.048 |         0.239 |
-| Logistic Regression | all           |      0.370 |  0.756 |     0.003 |     0.511 |  0.119 |  0.753 |  0.078 |         0.232 |
+| model               | feature_set           |   macro_f1 |   f1_n |   f1_lbbb |   f1_rbbb |   f1_s |   f1_v |   f1_f |   cv_macro_f1 |
+|:--------------------|:----------------------|-----------:|-------:|----------:|----------:|-------:|-------:|-------:|--------------:|
+| Logistic Regression | rr+template           |      0.382 |  0.803 |     0.509 |     0.000 |  0.118 |  0.807 |  0.053 |         0.411 |
+| SVM (RBF)           | rr+template           |      0.479 |  0.794 |     0.658 |     0.000 |  0.438 |  0.854 |  0.131 |         0.403 |
+| LDA                 | rr+template           |      0.385 |  0.759 |     0.523 |     0.000 |  0.100 |  0.842 |  0.085 |         0.349 |
+| Gradient Boosting   | rr+amplitude+template |      0.470 |  0.884 |     0.664 |     0.000 |  0.175 |  0.923 |  0.175 |         0.344 |
+| Gradient Boosting   | rr+template           |      0.433 |  0.872 |     0.664 |     0.000 |  0.147 |  0.854 |  0.061 |         0.340 |
+| Random Forest       | rr+template           |      0.458 |  0.874 |     0.654 |     0.000 |  0.156 |  0.854 |  0.211 |         0.330 |
+| Random Forest       | rr+amplitude+template |      0.414 |  0.857 |     0.059 |     0.000 |  0.183 |  0.929 |  0.455 |         0.323 |
+| LDA                 | rr+amplitude+template |      0.377 |  0.798 |     0.409 |     0.000 |  0.132 |  0.843 |  0.081 |         0.319 |
+| SVM (RBF)           | rr+amplitude+template |      0.410 |  0.805 |     0.216 |     0.000 |  0.504 |  0.817 |  0.117 |         0.316 |
+| Logistic Regression | rr+amplitude          |      0.412 |  0.749 |     0.261 |     0.234 |  0.260 |  0.845 |  0.124 |         0.312 |
+| Gradient Boosting   | rr+wavelet            |      0.307 |  0.821 |     0.002 |     0.001 |  0.187 |  0.817 |  0.015 |         0.310 |
+| LDA                 | all                   |      0.296 |  0.718 |     0.008 |     0.007 |  0.182 |  0.773 |  0.088 |         0.306 |
+| Gradient Boosting   | rr+morphology         |      0.267 |  0.799 |     0.000 |     0.061 |  0.184 |  0.551 |  0.004 |         0.303 |
+| Random Forest       | rr+wavelet            |      0.323 |  0.796 |     0.001 |     0.000 |  0.179 |  0.865 |  0.099 |         0.303 |
+| Gradient Boosting   | all                   |      0.320 |  0.804 |     0.000 |     0.166 |  0.186 |  0.698 |  0.065 |         0.302 |
+| Random Forest       | rr+morphology         |      0.278 |  0.764 |     0.001 |     0.131 |  0.170 |  0.583 |  0.017 |         0.300 |
+| Random Forest       | all                   |      0.267 |  0.764 |     0.001 |     0.025 |  0.174 |  0.606 |  0.035 |         0.299 |
+| Logistic Regression | rr+amplitude+template |      0.428 |  0.838 |     0.655 |     0.000 |  0.141 |  0.813 |  0.119 |         0.298 |
+| Logistic Regression | rr+wavelet            |      0.350 |  0.787 |     0.011 |     0.504 |  0.177 |  0.556 |  0.067 |         0.297 |
+| SVM (RBF)           | rr+amplitude          |      0.414 |  0.769 |     0.036 |     0.342 |  0.461 |  0.822 |  0.055 |         0.291 |
+| LDA                 | rr+wavelet            |      0.225 |  0.709 |     0.015 |     0.001 |  0.174 |  0.374 |  0.078 |         0.291 |
+| Logistic Regression | rr+morphology         |      0.345 |  0.800 |     0.018 |     0.509 |  0.151 |  0.511 |  0.078 |         0.287 |
+| Random Forest       | rr+amplitude          |      0.300 |  0.725 |     0.001 |     0.021 |  0.169 |  0.821 |  0.067 |         0.284 |
+| Gradient Boosting   | rr+amplitude          |      0.284 |  0.727 |     0.001 |     0.000 |  0.172 |  0.775 |  0.028 |         0.281 |
+| LDA                 | rr+morphology         |      0.266 |  0.689 |     0.015 |     0.341 |  0.119 |  0.361 |  0.072 |         0.261 |
+| LDA                 | rr+amplitude          |      0.334 |  0.715 |     0.015 |     0.255 |  0.126 |  0.789 |  0.103 |         0.258 |
+| SVM (RBF)           | rr+wavelet            |      0.358 |  0.786 |     0.003 |     0.220 |  0.344 |  0.737 |  0.056 |         0.256 |
+| SVM (RBF)           | rr+morphology         |      0.339 |  0.752 |     0.000 |     0.276 |  0.460 |  0.488 |  0.058 |         0.242 |
+| SVM (RBF)           | all                   |      0.352 |  0.791 |     0.000 |     0.291 |  0.347 |  0.634 |  0.048 |         0.239 |
+| Logistic Regression | all                   |      0.370 |  0.756 |     0.003 |     0.511 |  0.119 |  0.753 |  0.078 |         0.232 |
 
 ## 10. Atrial fibrillation and rhythm states
 
@@ -351,27 +375,26 @@ Atrial fibrillation per 64-beat window from detected beats, trained on the MIT-B
 
 | train   | test                                  |   records |   windows |   af_windows |    se |    sp |   ppv |   auroc |
 |:--------|:--------------------------------------|----------:|----------:|-------------:|------:|------:|------:|--------:|
-| afdb    | afdb (record-grouped CV)              |        23 |     36298 |        16244 | 0.905 | 0.931 | 0.914 |   0.952 |
-| afdb    | mitdb, all 44 records (never seen)    |        44 |      3109 |          343 | 0.930 | 0.787 | 0.351 |   0.876 |
-| afdb    | mitdb DS2, all beats                  |        21 |      1459 |          212 | 0.910 | 0.743 | 0.376 |   0.848 |
-| afdb    | mitdb DS2, ventricular beats left out |        21 |      1163 |          174 | 0.885 | 0.822 | 0.467 |   0.896 |
+| afdb    | afdb (record-grouped CV)              |        23 |     18131 |         8143 | 0.950 | 0.953 | 0.943 |   0.974 |
+| afdb    | mitdb DS2, all beats                  |        21 |       713 |          105 | 1.000 | 0.829 | 0.502 |   0.924 |
+| afdb    | mitdb DS2, ventricular beats left out |        21 |       606 |           84 | 1.000 | 0.897 | 0.609 |   0.958 |
 
 Rhythm states per beat on DS2, against the cardiologists' rhythm annotations, from the default classifier's beat labels and from the reference beat labels:
 
 | state     | beat_labels   |   reference_beats |   flagged_beats |    se |   ppv |
 |:----------|:--------------|------------------:|----------------:|------:|------:|
-| bigeminy  | predicted     |              1906 |            1680 | 0.803 | 0.911 |
+| bigeminy  | predicted     |              1906 |            2048 | 0.916 | 0.853 |
 | bigeminy  | reference     |              1906 |            2010 | 0.959 | 0.909 |
-| trigeminy | predicted     |               178 |             150 | 0.697 | 0.827 |
+| trigeminy | predicted     |               178 |             162 | 0.691 | 0.759 |
 | trigeminy | reference     |               178 |             237 | 0.994 | 0.747 |
-| vt        | predicted     |                69 |            3124 | 0.725 | 0.016 |
+| vt        | predicted     |                69 |              69 | 0.667 | 0.667 |
 | vt        | reference     |                69 |              55 | 0.797 | 1.000 |
-| svta      | predicted     |                66 |             119 | 0.151 | 0.084 |
+| svta      | predicted     |                66 |              42 | 0.106 | 0.167 |
 | svta      | reference     |                66 |              70 | 0.970 | 0.914 |
-| af        | predicted     |              6902 |           12742 | 0.898 | 0.486 |
-| af        | reference     |              6902 |           12742 | 0.898 | 0.486 |
+| af        | predicted     |              6902 |           11864 | 0.964 | 0.561 |
+| af        | reference     |              6902 |           11864 | 0.964 | 0.561 |
 
 ## Reproducibility
 
-- CV-to-test rank agreement (Spearman ρ): Binary (Normal vs Abnormal) 0.58, AAMI 4-class (N, S, V, F) 0.65
+- CV-to-test rank agreement (Spearman ρ): Binary (Normal vs Abnormal) 0.72, AAMI 4-class (N, S, V, F) 0.78
 - All randomness is seeded (`SEED = 42` in `src/ecg_classification/config.py`).

@@ -5,7 +5,7 @@ A Python package that labels every heartbeat of a single-lead ECG with its AAMI 
 - **Beats:** N (normal or bundle-branch block), S (supraventricular ectopic), V (ventricular ectopic), F (fusion); or Normal vs Abnormal; or N, left and right bundle-branch block, S, V, F.
 - **Rhythm:** atrial fibrillation from RR irregularity, ventricular bigeminy and trigeminy, ventricular and supraventricular runs, slow and fast heart rate, heart rate variability.
 - **Pipeline:** filtering, Pan-Tompkins R-peak detection, beat segmentation, RR and morphology features, and a classifier, so it works on recordings without annotations.
-- **Study:** 4 public databases, 9 feature sets, 10 models, and evaluation that keeps patients separate between training and testing.
+- **Study:** 4 public databases, 12 feature sets, 10 models, and evaluation that keeps patients separate between training and testing.
 - **Sources:** [REFERENCES.md](REFERENCES.md) maps every step to the paper it comes from and the module that implements it; BibTeX in [docs/references.bib](docs/references.bib).
 - **Results:** [results/REPORT.md](results/REPORT.md) (generated). **Website:** [docs/index.html](docs/index.html), built by `ecg-classify study site`. **Previous version:** [v0/](v0/) (the original notebook and presentation).
 
@@ -46,20 +46,21 @@ result.to_csv("beats.csv")                   # time, RR interval and class of ev
 
 ```
 2421 beats in 30.1 min, mean heart rate 81 bpm
-  N           1936   80.0%  normal or bundle-branch block
-  S             94    3.9%  supraventricular ectopic
-  V            391   16.2%  ventricular ectopic
-  F              0    0.0%  fusion
-Heart rate variability (normal beats): SDNN 172 ms, RMSSD 220 ms, pNN50 68.0%
-S beats: 94 single, 0 pairs, 0 runs of 3 or more (longest 1)
-V beats: 379 single, 3 pairs, 2 runs of 3 or more (longest 3)
+  N           1994   82.4%  normal or bundle-branch block
+  S             35    1.4%  supraventricular ectopic
+  V            390   16.1%  ventricular ectopic
+  F              2    0.1%  fusion
+Heart rate variability (normal beats): SDNN 171 ms, RMSSD 220 ms, pNN50 68.3%
+S beats: 35 single, 0 pairs, 0 runs of 3 or more (longest 1)
+V beats: 383 single, 2 pairs, 1 runs of 3 or more (longest 3)
+F beats: 2 single, 0 pairs, 0 runs of 3 or more (longest 1)
 Rhythm states:
-  ventricular trigeminy: 8 episodes, 3.0% of beats
-  ventricular tachycardia (3+ V beats above 100 bpm): 2 episodes, 0.2% of beats
-  atrial fibrillation: 1 episode, 99.4% of beats
+  ventricular trigeminy: 8 episodes, 3.1% of beats
+  ventricular tachycardia (3+ V beats above 100 bpm): 1 episode, 0.1% of beats
+  atrial fibrillation: 1 episode, 98.1% of beats
 ```
 
-The cardiologists' annotations agree on most of it: 2,031 N and 396 V beats, atrial fibrillation throughout, with 8 trigeminy and 2 ventricular tachycardia episodes. The 94 S beats are wrong (the irregular AF rhythm looks premature), and heart rate variability means little during AF. Results vary a lot from one patient to the next (see below).
+The cardiologists' annotations agree on most of it: 2,031 N and 396 V beats, atrial fibrillation throughout, with 8 trigeminy and 2 ventricular tachycardia episodes. The 35 S beats and 2 F beats are wrong, and heart rate variability means little during AF. Results vary a lot from one patient to the next (see below).
 
 For left and right bundle-branch block beats as classes of their own, train with `--task bbb`.
 
@@ -74,7 +75,7 @@ src/ecg_classification/
   preprocessing.py  Preprocessing   resampling to 360 Hz, 0.5-40 Hz band-pass
   detection.py      Beat detection  Pan-Tompkins R-peak detector, detection scores
   beats.py          Segmentation    one 216-sample window and RR intervals per beat
-  features.py       Features        feature blocks and the 9 feature sets
+  features.py       Features        feature blocks and the 12 feature sets
   models.py, cnn.py Classifiers     the 10 classifiers and a shared training helper
   evaluation.py     Evaluation      metrics, record-level bootstrap confidence intervals
   classifier.py     Pipeline        BeatClassifier: raw ECG in, one label per beat out
@@ -118,28 +119,31 @@ Beat classes on DS2 (21 patients never seen in training), with 95% intervals fro
 
 | Goal | The study's choice (tuned, chosen without DS2) | Score | Highest on DS2 |
 |---|---|---|---|
-| Binary, Abnormal F1 | KNN (31 neighbours), `rr` features | 0.634 (0.476-0.791) | v0 Logistic Regression, 0.730 |
-| AAMI 4-class, macro F1 | Gradient Boosting, `rr+wavelet` features | 0.453 (0.360-0.591) | SVM, `rr+amplitude`, 0.554 |
-| 6 classes with bundle-branch block, macro F1 | Logistic Regression, `rr+amplitude` (chosen by DS1 cross-validation) | 0.412 | |
+| Binary, Abnormal F1 | Gradient Boosting, `rr+wavelet+template` | 0.678 (0.408-0.894) | v0 Logistic Regression, 0.730 |
+| AAMI 4-class, macro F1 | Gradient Boosting, `rr+wavelet+template` | 0.586 (0.482-0.688) | MLP, `rr+amplitude+template`, 0.603 |
+| 6 classes with bundle-branch block, macro F1 | Logistic Regression, `rr+template` (chosen by DS1 cross-validation) | 0.382 | |
+
+The 4-class choice scores F1 0.96 for N, 0.93 for V, 0.27 for F and 0.18 for S.
 
 Rhythm, on patients never seen in training:
 
 | | Sensitivity | Specificity or +P |
 |---|---|---|
-| Atrial fibrillation, AF Database (record-grouped CV), 64-beat windows | 90.5% | specificity 93.1% |
-| Atrial fibrillation, MIT-BIH DS2, ventricular beats left out | 88.5% | specificity 82.2%, +P 46.7% |
-| Ventricular bigeminy, DS2 beats | 80.3% | +P 91.1% |
-| Ventricular trigeminy, DS2 beats | 69.7% | +P 82.7% |
-| Ventricular tachycardia, DS2 beats | 72.5% | +P 1.6% |
+| Atrial fibrillation, AF Database (record-grouped CV), 128-beat windows | 95.0% | specificity 95.3% |
+| Atrial fibrillation, MIT-BIH DS2, ventricular beats left out | 100% | specificity 89.7%, +P 60.9% |
+| Ventricular bigeminy, DS2 beats | 91.6% | +P 85.3% |
+| Ventricular trigeminy, DS2 beats | 69.1% | +P 75.9% |
+| Ventricular tachycardia, DS2 beats | 66.7% | +P 66.7% |
 
-- The choice is made by the validation score, never by DS2, so it is not the model with the highest DS2 score. The intervals are wide and overlap: patients differ a lot, and 21 of them cannot separate most models.
-- With beats from the detector instead of the annotations, the choices score 0.610 (binary) and 0.451 (4-class).
-- A random beat split, where one patient's beats land in both training and test, overstates 4-class macro F1 by 0.2 to 0.5 (`protocols`).
-- The 4-class goal is hard: V beats are found well, S and F beats poorly. Bundle-branch block beats are found poorly across patients (F1 0.26 left, 0.23 right): only 2 to 3 training patients show each.
-- MIT-BIH has many irregular rhythms that are not AF, so AF alarms there are right less than half the time; leaving out ventricular beats cuts the false alarms. Ventricular tachycardia is over-called because misclassified V beats form false runs; with the cardiologists' beat labels the same rule is always right (+P 100%).
-- Linear discriminants, the classifier of de Chazal et al., reach 0.653 (binary) and 0.490 (4-class) on DS2 but rank below the choices on validation.
+- The `template` features compare each beat with the median beat of its own recording. They gave the largest gain of the study: 4-class macro F1 on DS2 went from 0.453 to 0.586, and false ventricular tachycardia alarms from 98% of alarms to 33%.
+- The P-wave check and 128-beat windows cut false atrial fibrillation alarms on DS2: specificity 82% to 90%, +P 47% to 61%.
+- The choice is made by the validation score, never by DS2, so it is not always the model with the highest DS2 score. The intervals are wide and overlap: patients differ a lot, and 21 of them cannot separate most models.
+- With beats from the detector instead of the annotations, the choices score 0.674 (binary) and 0.586 (4-class).
+- A random beat split, where one patient's beats land in both training and test, overstates 4-class macro F1 by 0.1 to 0.4 (`protocols`).
+- S and F beats stay hard. Bundle-branch block beats too: with `template` features left bundle-branch block reaches F1 0.51 on DS2 but right bundle-branch block is not found at all, because each patient's block beats become their own reference. Only 2 to 3 training patients show each.
+- Linear discriminants, the classifier of de Chazal et al., reach 0.586 (binary) and 0.539 (4-class) on DS2 but rank below the choices on validation.
 
-These tables were computed with scikit-learn 1.10, except the rows of `models.csv` from the earlier run. DS2 predictions missing from the cache were recomputed for `final`, so a few leaderboard values differ slightly from `models.csv` (for example MLP `rr+amplitude`: 0.533 vs 0.548).
+These tables were computed with scikit-learn 1.10, except the rows of `models.csv` from the earlier run. DS2 predictions missing from the cache were recomputed for `final`, so a few leaderboard values differ slightly from `models.csv`.
 
 ## Study design
 
@@ -190,7 +194,9 @@ In the study, beat positions come from the reference annotations, as in most pub
 | `rr` | RR before/after, local mean RR (last 10 beats), record median RR, RR before/after divided by the record median | 6 |
 | `morphology` | the baseline-corrected waveform averaged over 6-sample blocks | 36 |
 | `wavelet` | Daubechies-4 coefficients, approximation level 4 + details levels 3–4 | 73 |
+| `template` block | each beat against its recording's median beat: correlations (QRS, beat, P wave), RMS difference, amplitude and QRS width ratios | 8 |
 | `rr+amplitude`, `rr+morphology`, `rr+wavelet` | combinations | 12–79 |
+| `rr+template`, `rr+amplitude+template`, `rr+wavelet+template` | combinations with the `template` block | 14–87 |
 | `all` | rr + amplitude + morphology + wavelet | 121 |
 | `waveform+rr` | the full 216-sample beat + `rr` (used by the CNN) | 222 |
 
@@ -222,7 +228,7 @@ Metrics: sensitivity (Se), positive predictive value (+P), F1 per class, macro F
 ## Limitations
 
 - Study results use annotated beat positions; the `detection` stage checks the detector separately.
-- RR-after and the record median RR use information after the beat: the setting is offline (Holter analysis), not real-time.
+- RR-after, the record median RR and the `template` features use information after the beat: the setting is offline (Holter analysis), not real-time.
 - One lead per database, and the leads are not the same: MLII, II and ECG1 differ in morphology.
 - SVDB is sampled at 128 Hz; resampling to 360 Hz cannot restore the missing detail.
 - INCART has 75 records from 32 subjects, and the record-to-subject mapping is not published, so record-grouped folds inside INCART may share a subject.

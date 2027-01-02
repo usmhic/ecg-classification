@@ -1,5 +1,5 @@
 task,model,feature_set,beats,missed_beats,extra_detections,accuracy,balanced_accuracy,macro_f1,se_normal,ppv_normal,f1_normal,se_abnormal,ppv_abnormal,f1_abnormal,specificity,se_n,ppv_n,f1_n,se_s,ppv_s,f1_s,se_v,ppv_v,f1_v,se_f,ppv_f,f1_f
-binary,KNN,rr,detected,123,149,0.9078,0.7919,0.7788,0.9413,0.9542,0.9477,0.6425,0.5805,0.6099,0.9413,,,,,,,,,,,,
-binary,KNN,rr,annotated,0,0,0.9135,0.8049,0.7927,0.9452,0.9568,0.9510,0.6645,0.6070,0.6345,0.9452,,,,,,,,,,,,
-aami4,Gradient Boosting,rr+wavelet,detected,123,149,0.8524,0.5293,0.4512,,,,,,,,0.8799,0.9598,0.9181,0.1470,0.2505,0.1853,0.9697,0.4936,0.6542,0.1207,0.0293,0.0472
-aami4,Gradient Boosting,rr+wavelet,annotated,0,0,0.8531,0.5290,0.4532,,,,,,,,0.8812,0.9597,0.9188,0.1505,0.2607,0.1908,0.9628,0.4974,0.6560,0.1214,0.0295,0.0475
+binary,Gradient Boosting,rr+wavelet+template,detected,123,149,0.9249,0.8237,0.8160,0.9542,0.9610,0.9576,0.6931,0.6567,0.6744,0.9542,,,,,,,,,,,,
+binary,Gradient Boosting,rr+wavelet+template,annotated,0,0,0.9255,0.8251,0.8182,0.9548,0.9610,0.9579,0.6954,0.6622,0.6784,0.9548,,,,,,,,,,,,
+aami4,Gradient Boosting,rr+wavelet+template,detected,123,149,0.9323,0.5925,0.5855,,,,,,,,0.9693,0.9594,0.9643,0.1363,0.2396,0.1738,0.9627,0.8863,0.9229,0.3018,0.2632,0.2812
+aami4,Gradient Boosting,rr+wavelet+template,annotated,0,0,0.9332,0.5907,0.5860,,,,,,,,0.9706,0.9591,0.9648,0.1387,0.2487,0.1781,0.9591,0.8961,0.9265,0.2946,0.2573,0.2747

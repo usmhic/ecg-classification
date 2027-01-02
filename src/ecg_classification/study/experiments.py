@@ -456,7 +456,8 @@ def run_detection():
 # --- 9. More conditions: bundle-branch block beats ------------------------------------
 
 CONDITION_MODELS = ["Logistic Regression", "Random Forest", "Gradient Boosting", "SVM (RBF)", "LDA"]
-CONDITION_SETS = ["rr+amplitude", "rr+morphology", "rr+wavelet", "all"]
+CONDITION_SETS = ["rr+amplitude", "rr+morphology", "rr+wavelet", "all", "rr+template",
+                  "rr+amplitude+template"]
 
 
 def run_conditions():
@@ -498,9 +499,9 @@ def _rhythm_per_beat(ann_sample, ann_aux, beat_samples):
     return np.where(idx >= 0, names[np.maximum(idx, 0)], "(N")
 
 
-def _af_windows(rr, rhythm):
+def _af_windows(rr, wave, rhythm):
     from ..af import STEP, WINDOW, windows
-    starts, X = windows(rr)
+    starts, X = windows(rr, wave)
     y = np.array([np.isin(rhythm[s:s + WINDOW], list(AF_RHYTHMS)).mean() >= 0.5 for s in starts])
     return X, y.astype(int), starts, WINDOW, STEP
 
@@ -514,6 +515,19 @@ def _record_rr(path, lead):
     peaks = detect_r_peaks(preprocess(raw, fs))
     rr = np.diff(peaks, prepend=peaks[0] - int(0.8 * FS)) / FS
     return peaks, rr, np.round(ann.sample * FS / fs).astype(int), np.array(ann.aux_note), ann
+
+
+def _record_beats(path, lead):
+    """Detected, segmented beats of a raw record and its rhythm label per beat."""
+    from ..beats import segment
+    from ..detection import detect_r_peaks
+    from ..preprocessing import preprocess
+    raw, fs, _, ann = read_wfdb(path, lead, "atr")
+    ecg = preprocess(raw, fs)
+    beats = segment(ecg, detect_r_peaks(ecg))
+    ann_s = np.round(ann.sample * FS_STUDY / fs).astype(int)
+    rhythm = _rhythm_per_beat(ann_s, np.array(ann.aux_note), beats.position)
+    return beats, rhythm, ann, fs
 
 
 def _binary_scores(y, p):
@@ -530,8 +544,8 @@ def run_rhythm():
     """AF detection (af.py) and rhythm states (rhythm.py) against rhythm annotations.
 
     af.csv: trained on the MIT-BIH AF Database (record-grouped 5-fold CV), then
-    the detector fitted on all of it is tested on the MIT-BIH Arrhythmia
-    Database; the fitted detector is saved with the package.
+    the detector fitted on all of it is tested on the DS2 records of the MIT-BIH
+    Arrhythmia Database; the fitted detector is saved with the package.
     states.csv: on the 21 DS2 records, each rule-based state against the
     reference rhythm annotation, from the beat labels of the default 4-class
     classifier (trained on DS1) and, for comparison, from the reference labels.
@@ -551,9 +565,8 @@ def run_rhythm():
     for record_id in records("afdb"):
         if not (RAW_DIR / "afdb" / f"{record_id}.dat").exists():
             continue   # two records have annotations only
-        peaks, rr, ann_s, aux, _ = _record_rr(str(RAW_DIR / "afdb" / record_id), None)
-        rhythm = _rhythm_per_beat(ann_s, aux, peaks)
-        Xr, yr, *_ = _af_windows(rr, rhythm)
+        beats, rhythm, _, _ = _record_beats(str(RAW_DIR / "afdb" / record_id), None)
+        Xr, yr, *_ = _af_windows(beats.pre_rr, beats.wave, rhythm)
         X.append(Xr), y.append(yr), groups.append(np.full(len(yr), record_id))
         print("rhythm: afdb", record_id, len(yr), "windows", int(yr.sum()), "AF", flush=True)
     X, y, groups = np.vstack(X), np.concatenate(y), np.concatenate(groups)
@@ -565,33 +578,20 @@ def run_rhythm():
     detector = AFDetector().fit(X, y)
     detector.save()
 
-    Xm, ym = [], []
-    for record_id in records("mitdb"):
-        peaks, rr, ann_s, aux, _ = _record_rr(str(RAW_DIR / "mitdb" / record_id), "MLII")
-        Xr, yr, *_ = _af_windows(rr, _rhythm_per_beat(ann_s, aux, peaks))
-        Xm.append(Xr), ym.append(yr)
-    Xm, ym = np.vstack(Xm), np.concatenate(ym)
-    rows.append({"train": "afdb", "test": "mitdb, all 44 records (never seen)",
-                 "records": len(records("mitdb")),
-                 **_binary_scores(ym, detector.predict_proba(Xm))})
-
-    # DS2 only, as the package runs it: with and without the intervals next to
-    # ventricular beats, using the beat labels of the 4-class classifier.
+    # MIT-BIH, as the package runs it: beat labels from the 4-class classifier
+    # trained on DS1, with and without the beats next to ventricular beats.
     from ..af import without_ventricular
     clf = train_default("aami4")
-    for name, drop_v in [("mitdb DS2, all beats", False),
-                         ("mitdb DS2, ventricular beats left out", True)]:
+    for name, ids, drop_v in [("mitdb DS2, all beats", DS2, False),
+                              ("mitdb DS2, ventricular beats left out", DS2, True)]:
         Xd, yd = [], []
-        for record_id in DS2:
-            raw, fs, _, ann = read_wfdb(str(RAW_DIR / "mitdb" / record_id), "MLII", "atr")
-            result = clf.classify(raw, fs, af=False)
-            beats_at = np.round(result.time * FS_STUDY).astype(int)
-            rhythm = _rhythm_per_beat(np.round(ann.sample * FS_STUDY / fs).astype(int),
-                                      np.array(ann.aux_note), beats_at)
-            keep = without_ventricular(result.label) if drop_v else np.ones(len(beats_at), bool)
-            Xr, yr, *_ = _af_windows(result.rr[keep], rhythm[keep])
+        for record_id in ids:
+            beats, rhythm, _, _ = _record_beats(str(RAW_DIR / "mitdb" / record_id), "MLII")
+            keep = (without_ventricular(clf.predict_beats(beats)) if drop_v
+                    else np.ones(len(beats), bool))
+            Xr, yr, *_ = _af_windows(beats.pre_rr[keep], beats.wave[keep], rhythm[keep])
             Xd.append(Xr), yd.append(yr)
-        rows.append({"train": "afdb", "test": name, "records": len(DS2),
+        rows.append({"train": "afdb", "test": name, "records": len(ids),
                      **_binary_scores(np.concatenate(yd), detector.predict_proba(np.vstack(Xd)))})
     print(rows, flush=True)
     save_table(rows, "af")

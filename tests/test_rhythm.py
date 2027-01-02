@@ -52,17 +52,21 @@ def test_rhythm_states_from_labels():
 
 
 def test_af_features_separate_regular_from_irregular_rhythm():
-    from ecg_classification.af import AFDetector, window_features, windows
+    from ecg_classification.af import AFDetector, p_consistency, window_features, windows
     rng = np.random.default_rng(0)
     regular = 0.8 + 0.02 * rng.standard_normal(640)
     irregular = rng.uniform(0.4, 1.2, 640)
+    p_wave = np.exp(-0.5 * ((np.arange(216) - 30) / 6.0) ** 2)
+    sinus = p_wave + 0.02 * rng.standard_normal((640, 216))      # same P wave every beat
+    fib = 0.3 * rng.standard_normal((640, 216))                  # no regular P wave
     assert window_features(irregular[:64])[0] > 3 * window_features(regular[:64])[0]
-    _, Xr = windows(regular)
-    _, Xi = windows(irregular)
+    assert p_consistency(sinus[:128]) > 0.9 > 0.3 > p_consistency(fib[:128])
+    _, Xr = windows(regular, sinus)
+    _, Xi = windows(irregular, fib)
     X, y = np.vstack([Xr, Xi]), np.r_[np.zeros(len(Xr)), np.ones(len(Xi))]
     det = AFDetector().fit(X, y)
     assert det.predict_proba(Xi).min() > 0.5 > det.predict_proba(Xr).max()
-    p = det.beat_probability(np.r_[regular, irregular])
+    p = det.beat_probability(np.r_[regular, irregular], np.vstack([sinus, fib]))
     assert p[:500].mean() < 0.5 < p[-500:].mean()
 
 

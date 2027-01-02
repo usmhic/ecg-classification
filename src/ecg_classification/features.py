@@ -17,6 +17,15 @@ Blocks
               PyWavelets [lee2019]): approximation at level 4 and details at
               levels 3-4 (73 values), as used for beat classification by
               Mondejar-Guerra et al. [mondejar2019]
+- template  : 8 values comparing each beat with the median beat of its own
+              recording: correlation over the QRS, over the whole window and over
+              the P-wave region, relative RMS difference, relative amplitude, QRS
+              width (absolute and relative) and the median beat's QRS width. Each
+              patient's own beat is the reference, so the features depend less on
+              lead and body shape. Normalising a beat by the patient's other beats
+              is the idea behind the normalised features of Saenz-Cogollo and
+              Agelli [saenz2020], who use the preceding 32 beats; here the whole
+              recording's median is used (offline analysis, this work).
 - waveform  : the full-resolution beat (216 values), used only by the CNN
 """
 import numpy as np
@@ -55,6 +64,37 @@ def wavelet(b):
     return x, names
 
 
+def _corr(a, b):
+    a = a - a.mean(1, keepdims=True)
+    b = b - b.mean(1, keepdims=True)
+    return (a * b).sum(1) / np.sqrt((a ** 2).sum(1) * (b ** 2).sum(1) + 1e-12)
+
+
+def qrs_width(x, fs=360, r=72):
+    """QRS width (s): where the slope exceeds 30% of its peak within +/- 100 ms of R."""
+    d = np.abs(np.diff(x, axis=1))[:, r - 36:r + 36]
+    above = d > 0.3 * d.max(1, keepdims=True)
+    first = above.argmax(1)
+    last = above.shape[1] - 1 - above[:, ::-1].argmax(1)
+    return (last - first) / fs
+
+
+def template(b):
+    x = b.wave - np.median(b.wave, axis=1, keepdims=True)
+    T = np.empty_like(x)
+    for record in np.unique(b.record):
+        mine = b.record == record
+        T[mine] = np.median(x[mine], axis=0)
+    qrs, p = slice(36, 108), slice(0, 50)        # +/- 100 ms around R; -200 to -61 ms
+    span = lambda z: z.max(1) - z.min(1)         # noqa: E731
+    w, wt = qrs_width(x), qrs_width(T)
+    cols = [_corr(x[:, qrs], T[:, qrs]), _corr(x, T), _corr(x[:, p], T[:, p]),
+            np.sqrt(((x - T) ** 2).mean(1)) / np.sqrt((T ** 2).mean(1) + 1e-12),
+            span(x) / (span(T) + 1e-9), w, w / np.maximum(wt, 1 / 360), wt]
+    return np.column_stack(cols), ["corr_qrs", "corr_beat", "corr_p", "rms_diff", "amp_ratio",
+                                   "qrs_width", "width_ratio", "template_width"]
+
+
 def waveform(b):
     return b.wave, [f"wave_{i}" for i in range(b.wave.shape[1])]
 
@@ -69,6 +109,9 @@ FEATURE_SETS = {
     "rr+morphology": [rr, morphology],
     "rr+wavelet": [rr, wavelet],
     "all": [rr, amplitude, morphology, wavelet],
+    "rr+template": [rr, template],
+    "rr+amplitude+template": [rr, amplitude, template],
+    "rr+wavelet+template": [rr, wavelet, template],
 }
 # The CNN learns its own features from the raw beat; RR features are appended.
 # The first 216 columns are the waveform, the last 6 are the RR block.

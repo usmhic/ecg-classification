@@ -99,7 +99,7 @@ footer{font-size:14px;color:var(--soft);border-top:1px solid var(--line)}
 <div class="step"><h3>Filter</h3><p>Resample to 360 Hz, 0.5-40 Hz zero-phase Butterworth band-pass.</p><code>preprocessing.py</code></div>
 <div class="step"><h3>Detect beats</h3><p>Pan-Tompkins: derivative, squaring, integration, adaptive thresholds.</p><code>detection.py</code></div>
 <div class="step"><h3>Cut beats</h3><p>0.2 s before to 0.4 s after each R peak, plus RR intervals.</p><code>beats.py</code></div>
-<div class="step"><h3>Describe</h3><p>RR, amplitude, down-sampled waveform, Daubechies-4 wavelets.</p><code>features.py</code></div>
+<div class="step"><h3>Describe</h3><p>RR, amplitude, wavelets, and each beat compared with the patient's own median beat.</p><code>features.py</code></div>
 <div class="step"><h3>Classify</h3><p>Nine models, from logistic regression to a 1D CNN.</p><code>models.py</code></div>
 <div class="step"><h3>Read the rhythm</h3><p>Atrial fibrillation from RR irregularity; bigeminy, trigeminy, runs, heart rate.</p><code>af.py, rhythm.py</code></div>
 </div>

@@ -24,6 +24,7 @@ the same keys appear in the docstrings of the code.
 | Features | RR divided by the record's average RR | `features.rr` | [mondejar2019] |
 | Features | Down-sampled beat waveform (morphology) | `features.morphology` | [dechazal2004] |
 | Features | Daubechies-4 discrete wavelet coefficients, approximation level 4 and details 3-4 | `features.wavelet` | [daubechies1988], [mallat1989], [lee2019], used for beats in [mondejar2019] |
+| Features | Each beat against its recording's median beat: correlations (QRS, whole beat, P wave), relative RMS difference and amplitude, QRS width | `features.template` | idea of normalising by the patient's own beats from [saenz2020] (they use the last 32 beats); median of the recording is this work |
 | Features | Amplitude statistics (mean, std, min, max, range, RMS) | `features.amplitude` | v0 baseline |
 | Classifiers | Logistic Regression, Gaussian Naive Bayes, k-nearest neighbours, CART decision tree | `models.make_model` | [hastie2009], [pedregosa2011] |
 | Classifiers | Random Forest | `models.make_model` | [breiman2001] |
@@ -33,7 +34,8 @@ the same keys appear in the docstrings of the code.
 | Classifiers | 1D CNN on the raw beat (batch normalisation, Adam) | `cnn.CNNClassifier` | [kiranyaz2016], [ioffe2015], [kingma2015] |
 | Classifiers | Class-balanced sample weights, at most 20,000 training beats per class | `models.fit`, `classifier.capped` | this work |
 | More conditions | Six beat classes: normal, left and right bundle-branch block, S, V, F | `labels.TASKS["bbb"]`, `study.experiments.run_conditions` | [huang2014] |
-| Rhythm | Atrial fibrillation from RR irregularity: normalised RMSSD, turning point ratio, Shannon entropy, on 64-beat windows | `af.py` | [dash2009]; combined by logistic regression (this work) |
+| Rhythm | Atrial fibrillation from RR irregularity: normalised RMSSD, turning point ratio, Shannon entropy, on 128-beat windows | `af.py` | [dash2009]; combined by logistic regression (this work) |
+| Rhythm | Atrial fibrillation from the absence of regular P waves: consistency of the segment before each R peak | `af.p_consistency` | approach of [ladavich2015]; the consistency measure is this work |
 | Rhythm | Rhythm states from beat labels: bigeminy, trigeminy, ventricular and supraventricular runs, slow and fast heart rate, named as in the MIT-BIH rhythm annotations | `rhythm.beat_states` | [moody2001]; rules are this work |
 | Classifiers | Linear discriminants with equal class priors | `models.BalancedLDA` | [dechazal2004] |
 | Recording summary | Heart rate variability from normal-to-normal intervals: SDNN, RMSSD, pNN50 | `rhythm.hrv` | [taskforce1996] |
