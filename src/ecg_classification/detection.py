@@ -14,7 +14,9 @@ Paper section: Methods, Beat detection.
    levels), a 200 ms refractory period, search-back with half the threshold when
    no beat is found within 1.66 times the average RR, and T-wave rejection for
    candidates within 360 ms of the previous beat whose slope is less than half of
-   that beat's slope.
+   that beat's slope. When no beat is found for 3 s even so, while 6 or more
+   candidates were rejected, the levels are learned again from the last 2 s
+   (an addition, for long recordings whose amplitude changes).
 
 The R peak is then placed at the largest absolute deflection of the
 preprocessed ECG near each detection. This is a compact re-implementation for
@@ -76,6 +78,13 @@ def detect_r_peaks(ecg, fs=FS):
                 threshold = npk + 0.25 * (spk - npk)
                 noise = []
 
+        # Lost track (e.g. the ECG got smaller): no beat for 3 s even after
+        # search-back, yet 6+ candidates were rejected, so learn the levels again.
+        if beats and c - beats[-1] > 3 * fs and len(noise) >= 6:
+            recent = integrated[max(0, c - int(2 * fs)): c + 1]
+            spk, npk = 0.25 * recent.max(), 0.5 * recent.mean()
+            threshold = npk + 0.25 * (spk - npk)
+
         level = integrated[c]
         c_slope = slope[max(0, c - half): c + half].max()
         is_t_wave = bool(beats) and c - beats[-1] < T_WAVE_WINDOW * fs and c_slope < 0.5 * last_slope
@@ -88,7 +97,7 @@ def detect_r_peaks(ecg, fs=FS):
             noise = []
         else:
             npk = 0.125 * level + 0.875 * npk
-            noise.append(c)
+            noise = (noise + [c])[-32:]   # only recent candidates can be search-back beats
 
     return np.unique(refine_peaks(ecg, np.array(beats, dtype=int), fs))
 

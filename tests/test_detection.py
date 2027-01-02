@@ -1,6 +1,6 @@
 import numpy as np
-
 from conftest import synthetic_ecg
+
 from ecg_classification.detection import detect_r_peaks, detection_scores, match_beats
 from ecg_classification.preprocessing import preprocess
 

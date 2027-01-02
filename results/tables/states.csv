@@ -1,0 +1,11 @@
+state,beat_labels,reference_beats,flagged_beats,se,ppv
+bigeminy,predicted,1906,1680,0.8027,0.9107
+bigeminy,reference,1906,2010,0.9591,0.9095
+trigeminy,predicted,178,150,0.6966,0.8267
+trigeminy,reference,178,237,0.9944,0.7468
+vt,predicted,69,3124,0.7246,0.0160
+vt,reference,69,55,0.7971,1.0000
+svta,predicted,66,119,0.1515,0.0840
+svta,reference,66,70,0.9697,0.9143
+af,predicted,6902,12742,0.8976,0.4862
+af,reference,6902,12742,0.8976,0.4862

@@ -30,6 +30,7 @@ ecg-classify = "ecg_classification.cli:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
+"ecg_classification" = ["af_model.json"]
 "ecg_classification.study" = ["site_template.html"]
 
 [tool.pytest.ini_options]

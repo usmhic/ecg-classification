@@ -10,6 +10,15 @@ Paper section: Methods, Recording summary.
   recommends recordings of at least 5 minutes for these measures.
 - Ectopic runs: consecutive beats of the same abnormal class, counted as single
   beats, pairs (2 in a row) and runs (3 or more in a row), with the longest run.
+- Rhythm states, found with simple rules on the beat labels and RR intervals,
+  named as in the rhythm annotations of the MIT-BIH Arrhythmia Database
+  [moody2001]: ventricular bigeminy (normal and ventricular beats alternating,
+  at least 3 pairs), ventricular trigeminy (two normal beats then a ventricular
+  one, at least 3 times), ventricular tachycardia (3 or more ventricular beats
+  in a row above 100 beats per minute), supraventricular tachyarrhythmia (3 or
+  more supraventricular beats in a row above 100 per minute), and slow or fast
+  heart rate (mean of 10 beats below 60 or above 100 per minute, the usual
+  limits, for at least 10 beats). Atrial fibrillation comes from af.py.
 """
 import numpy as np
 
@@ -54,3 +63,77 @@ def ectopic_runs(labels, classes):
                   "runs_3_or_more": int((lengths >= 3).sum()),
                   "longest": int(lengths.max()) if len(lengths) else 0}
     return out
+
+
+STATES = {
+    "bigeminy": "ventricular bigeminy",
+    "trigeminy": "ventricular trigeminy",
+    "vt": "ventricular tachycardia (3+ V beats above 100 bpm)",
+    "svta": "supraventricular tachyarrhythmia (3+ S beats above 100 bpm)",
+    "slow": "heart rate below 60 bpm",
+    "fast": "heart rate above 100 bpm",
+    "af": "atrial fibrillation",
+}
+
+
+def _pattern(labels, unit, repeats=3):
+    """Beats covered by `unit` (e.g. "NV") repeated at least `repeats` times in a row."""
+    flag = np.zeros(len(labels), bool)
+    n, k = len(unit), 0
+    text = "".join(labels)
+    while k + n * repeats <= len(text):
+        end = k
+        while text[end:end + n] == unit:
+            end += n
+        if (end - k) // n >= repeats:
+            flag[k:end] = True
+            k = end
+        else:
+            k += 1
+    return flag
+
+
+def _fast_run(labels, rr, cls, rate=100):
+    flag = np.zeros(len(labels), bool)
+    hit = np.concatenate([[0], (labels == cls).astype(int), [0]])
+    edges = np.flatnonzero(np.diff(hit))
+    for a, b in zip(edges[::2], edges[1::2]):
+        if b - a >= 3 and 60 / np.mean(rr[a:b]) > rate:
+            flag[a:b] = True
+    return flag
+
+
+def _at_least(flag, n):
+    """Keep only runs of at least `n` flagged beats."""
+    out = flag.copy()
+    for length, start in zip(*_runs_with_start(flag)):
+        if length < n:
+            out[start:start + length] = False
+    return out
+
+
+def _runs_with_start(flag):
+    hit = np.concatenate([[0], np.asarray(flag).astype(int), [0]])
+    edges = np.flatnonzero(np.diff(hit))
+    return edges[1::2] - edges[::2], edges[::2]
+
+
+def beat_states(labels, rr, af_probability=None):
+    """For every beat, whether it belongs to each rhythm state (dict of bool arrays)."""
+    labels = np.array(["V" if x == "V" else "S" if x == "S" else "N" if x in NORMAL or x in
+                       ("LBBB", "RBBB") else "x" for x in labels])
+    rr = np.asarray(rr, dtype=float)
+    hr = 60 / np.convolve(rr, np.ones(10) / 10, mode="same") if len(rr) >= 10 else 60 / rr
+    out = {"bigeminy": _pattern(labels, "NV"), "trigeminy": _pattern(labels, "NNV"),
+           "vt": _fast_run(labels, rr, "V"), "svta": _fast_run(labels, rr, "S"),
+           "slow": _at_least(hr < 60, 10), "fast": _at_least(hr > 100, 10)}
+    if af_probability is not None:
+        out["af"] = np.nan_to_num(af_probability) >= 0.5
+    return out
+
+
+def episodes(flag, time):
+    """(start, end) times of every run of True in a per-beat flag."""
+    hit = np.concatenate([[0], np.asarray(flag).astype(int), [0]])
+    edges = np.flatnonzero(np.diff(hit))
+    return [(float(time[a]), float(time[b - 1])) for a, b in zip(edges[::2], edges[1::2])]

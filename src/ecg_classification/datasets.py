@@ -13,6 +13,7 @@ The inter-patient split of MIT-BIH into DS1 (training) and DS2 (test) is the one
 of de Chazal et al. [dechazal2004], with one change kept from v0 (see DS1).
 """
 import time
+import urllib.error
 import urllib.request
 import warnings
 from dataclasses import fields
@@ -46,6 +47,11 @@ DATASETS = {
         "url": "https://physionet.org/content/svdb/1.0.0/",
         "reference": "greenwald1990",
     },
+}
+# Used only for atrial fibrillation (rhythm labels, no beat classes).
+RHYTHM_DATASETS = {
+    "afdb": {"name": "MIT-BIH Atrial Fibrillation", "lead": None,
+             "url": "https://physionet.org/content/afdb/1.0.0/", "reference": "moody1983"},
 }
 VERSION = "1.0.0"
 # PhysioNet itself first, then its official open-data mirror on AWS.
@@ -96,7 +102,11 @@ def download(db):
                 for ext in ("hea", "dat", "atr"):
                     path = target / f"{record_id}.{ext}"
                     if not path.exists():
-                        _fetch(f"{base}{record_id}.{ext}", path)
+                        try:
+                            _fetch(f"{base}{record_id}.{ext}", path, attempts=2)
+                        except urllib.error.HTTPError as err:
+                            if not (err.code == 404 and ext == "dat"):
+                                raise   # two AF Database records have no signal file
             break
         except Exception:
             if i == len(MIRRORS) - 1:
@@ -143,6 +153,10 @@ def extract_beats(db, record_id):
 def load_beats(db):
     """All beats of a database, built once and then read from the cache."""
     cache = CACHE_DIR / f"beats_{db}.npz"
+    if cache.exists():
+        with np.load(cache) as data:
+            if {f.name for f in fields(Beats)} - set(data.files):
+                cache.unlink()   # made by an older version: rebuild
     if not cache.exists():
         download(db)
         parts = Parallel(n_jobs=-1)(delayed(extract_beats)(db, r) for r in records(db))

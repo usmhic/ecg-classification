@@ -20,10 +20,10 @@ from .beats import Beats, segment
 from .config import FS, MAX_TRAIN_PER_CLASS, SEED
 from .detection import detect_r_peaks
 from .features import ALL_SETS, build
-from .labels import CLASSES, DESCRIPTIONS, TASKS
+from .labels import CLASSES, DESCRIPTIONS, TASK_FIELD, TASKS
 from .models import fit, make_model
 from .preprocessing import preprocess
-from .rhythm import ectopic_runs, hrv
+from .rhythm import STATES, beat_states, ectopic_runs, episodes, hrv
 
 # Default configuration per goal: the study's final choice (study.experiments.selected),
 # the best validation score after tuning (mean of record-grouped CV on MIT-BIH DS1
@@ -33,13 +33,16 @@ DEFAULTS = {
     "aami4": {"model": "Gradient Boosting", "feature_set": "rr+wavelet",
               "params": {"learning_rate": 0.1, "max_leaf_nodes": 15}},
     "binary": {"model": "KNN", "feature_set": "rr", "params": {"n_neighbors": 31}},
+    # Best record-grouped CV on DS1 in results/tables/conditions.csv (untuned).
+    "bbb": {"model": "Logistic Regression", "feature_set": "rr+amplitude"},
 }
 
 
 def task_data(beats, task):
     """Keep the beats that belong to the task (drops Q) and return their labels."""
-    beats = beats.subset(np.isin(beats.aami, list(TASKS[task])))
-    return beats, np.array([TASKS[task][a] for a in beats.aami])
+    field = TASK_FIELD[task]
+    beats = beats.subset(np.isin(getattr(beats, field), list(TASKS[task])))
+    return beats, np.array([TASKS[task][a] for a in getattr(beats, field)])
 
 
 def capped(aami, seed=SEED, limit=MAX_TRAIN_PER_CLASS):
@@ -56,6 +59,11 @@ class RecordingResult:
     label: np.ndarray     # predicted class of each beat
     rr: np.ndarray        # seconds since the previous beat
     classes: list
+    af_probability: np.ndarray = None   # per beat, from af.AFDetector
+
+    def states(self):
+        """Per-beat flags of each rhythm state (see rhythm.beat_states)."""
+        return beat_states(self.label, self.rr, self.af_probability)
 
     def summary(self):
         """Beats per class, mean heart rate, heart rate variability and ectopic runs."""
@@ -69,13 +77,20 @@ class RecordingResult:
             "percent": {c: 100 * k / n if n else 0.0 for c, k in counts.items()},
             "hrv": hrv(self.rr, self.label),
             "ectopic_runs": ectopic_runs(self.label, self.classes),
+            "states": {name: {"beats": int(flag.sum()),
+                              "percent": 100 * float(flag.mean()) if n else 0.0,
+                              "episodes": len(episodes(flag, self.time))}
+                       for name, flag in self.states().items()} if n else {},
         }
 
     def to_csv(self, path):
         with open(path, "w", newline="") as f:
             writer = csv.writer(f)
-            writer.writerow(["time_s", "rr_s", "label"])
-            writer.writerows(zip(np.round(self.time, 4), np.round(self.rr, 4), self.label))
+            af = (np.full(len(self.label), np.nan) if self.af_probability is None
+                  else self.af_probability)
+            writer.writerow(["time_s", "rr_s", "label", "af_probability"])
+            writer.writerows(zip(np.round(self.time, 4), np.round(self.rr, 4), self.label,
+                                 np.round(af, 3)))
 
     def __str__(self):
         s = self.summary()
@@ -93,13 +108,21 @@ class RecordingResult:
             if r["single"] + r["pairs"] + r["runs_3_or_more"]:
                 lines.append(f"{c} beats: {r['single']} single, {r['pairs']} pairs, "
                              f"{r['runs_3_or_more']} runs of 3 or more (longest {r['longest']})")
+        found = [(k, v) for k, v in s["states"].items() if v["beats"]]
+        if found:
+            lines.append("Rhythm states:")
+            for name, v in found:
+                word = "episode" if v["episodes"] == 1 else "episodes"
+                lines.append(f"  {STATES[name]}: {v['episodes']} {word}, "
+                             f"{v['percent']:.1f}% of beats")
         return "\n".join(lines)
 
 
 class BeatClassifier:
     """Classify heartbeats with one feature set and one model.
 
-    task         "aami4" (N, S, V, F) or "binary" (Normal vs Abnormal)
+    task         "aami4" (N, S, V, F), "binary" (Normal vs Abnormal) or "bbb"
+                 (N, LBBB, RBBB, S, V, F)
     model        a name from models.make_model, e.g. "Random Forest"
     feature_set  a name from features.ALL_SETS, e.g. "rr+wavelet"
     params       hyperparameters passed to the model
@@ -134,11 +157,12 @@ class BeatClassifier:
             return np.array([], dtype=str)
         return self.model_.predict(self.features(beats))
 
-    def classify(self, signal, fs, peaks=None):
+    def classify(self, signal, fs, peaks=None, af=True):
         """Label every beat of a raw single-lead ECG recording (in mV).
 
         signal  1-D array of samples at `fs` Hz
         peaks   optional R-peak sample indices at `fs` Hz; detected when omitted
+        af      also estimate atrial fibrillation (af.py) when there are 64+ beats
         """
         ecg = preprocess(signal, fs)
         if peaks is None:
@@ -146,8 +170,14 @@ class BeatClassifier:
         else:
             peaks = np.round(np.asarray(peaks) * FS / fs).astype(int)
         beats = segment(ecg, peaks)
-        return RecordingResult(time=beats.position / FS, label=self.predict_beats(beats),
-                               rr=beats.pre_rr, classes=self.classes)
+        labels = self.predict_beats(beats)
+        af_probability = None
+        if af and len(beats) >= 64:
+            from .af import MODEL_FILE, AFDetector
+            if MODEL_FILE.exists():
+                af_probability = AFDetector.load().beat_probability(beats.pre_rr, labels)
+        return RecordingResult(time=beats.position / FS, label=labels, rr=beats.pre_rr,
+                               classes=self.classes, af_probability=af_probability)
 
     def save(self, path):
         joblib.dump(self, path)
@@ -174,7 +204,8 @@ def evaluate_recording(clf, signal, fs, ref_samples, ref_symbols):
     detected = np.round(result.time * FS).astype(int)
     pairs, missed, extra = match_beats(ref, detected)
     # Edge beats are dropped by segmentation, so pair only with classified beats.
-    truth = np.array([TASKS[clf.task].get(AAMI[s], "") for s in symbols[pairs[:, 0]]])
+    key = (lambda s: AAMI[s]) if TASK_FIELD[clf.task] == "aami" else (lambda s: s)
+    truth = np.array([TASKS[clf.task].get(key(s), "") for s in symbols[pairs[:, 0]]])
     keep = truth != ""
     return truth[keep], result.label[pairs[keep, 1]], len(missed), len(extra)
 

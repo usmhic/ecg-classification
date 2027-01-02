@@ -82,7 +82,7 @@ footer{font-size:14px;color:var(--soft);border-top:1px solid var(--line)}
 <header class="band hero"><div class="in">
 <div>
 <h1>Label every heartbeat of an ECG</h1>
-<p class="lead">A Python package that reads a single-lead ECG, finds each beat and gives it an AAMI class. Every step is tied to the paper it comes from, and every result is measured on patients the model has never seen.</p>
+<p class="lead">A Python package that reads a single-lead ECG, finds each beat and gives it a class, then describes the rhythm: atrial fibrillation, bigeminy, ventricular runs and more. Every step is tied to the paper it comes from, and every result is measured on patients the model has never seen.</p>
 <ul class="classes"><li><b>N</b> normal or bundle-branch block</li><li><b>S</b> supraventricular ectopic</li><li><b>V</b> ventricular ectopic</li><li><b>F</b> fusion</li></ul>
 <div class="cmd"><pre id="install">pip install -e .</pre><button type="button" data-copy="install">Copy</button></div>
 </div>
@@ -101,7 +101,7 @@ footer{font-size:14px;color:var(--soft);border-top:1px solid var(--line)}
 <div class="step"><h3>Cut beats</h3><p>0.2 s before to 0.4 s after each R peak, plus RR intervals.</p><code>beats.py</code></div>
 <div class="step"><h3>Describe</h3><p>RR, amplitude, down-sampled waveform, Daubechies-4 wavelets.</p><code>features.py</code></div>
 <div class="step"><h3>Classify</h3><p>Nine models, from logistic regression to a 1D CNN.</p><code>models.py</code></div>
-<div class="step"><h3>Summarise</h3><p>Beats per class, heart rate variability, runs of ectopic beats.</p><code>rhythm.py</code></div>
+<div class="step"><h3>Read the rhythm</h3><p>Atrial fibrillation from RR irregularity; bigeminy, trigeminy, runs, heart rate.</p><code>af.py, rhythm.py</code></div>
 </div>
 </div></section>
 
@@ -121,7 +121,7 @@ clf = train_default("aami4")
 result = clf.classify(signal, fs=250)
 print(result)
 result.to_csv("beats.csv")</pre><button type="button" data-copy="py">Copy</button></div>
-<p style="margin-top:12px">Any single-lead signal in mV at any sampling rate. <code>result.summary()</code> gives the counts, heart rate variability and ectopic runs as a dictionary.</p></div>
+<p style="margin-top:12px">Any single-lead signal in mV at any sampling rate. <code>result.summary()</code> gives the counts, heart rate variability, ectopic runs and rhythm states as a dictionary. <code>train_default("bbb")</code> adds left and right bundle-branch block classes.</p></div>
 </div>
 </div></section>
 
@@ -129,15 +129,18 @@ result.to_csv("beats.csv")</pre><button type="button" data-copy="py">Copy</butto
 <h2>Results on patients never seen in training</h2>
 <p>Models are trained on 22 MIT-BIH patients (DS1) and reported on 21 others (DS2). Choices use cross-validation on DS1 and two other databases, never DS2. This is a research tool, not a medical device.</p>
 <div class="cards">
-<div class="card"><h3>Beat detection finds almost every beat</h3><p>Pan-Tompkins against every annotated beat, 150 ms window.</p><h4>Sensitivity (bars start at 90%)</h4><div class="bar"><span class="lab">MIT-BIH Arrhythmia</span><span class="track"><span class="fill" style="width:97.4%"></span></span><span class="val">99.74%</span></div>
-<div class="bar"><span class="lab">St Petersburg INCART</span><span class="track"><span class="fill" style="width:84.7%"></span></span><span class="val">98.47%</span></div>
-<div class="bar"><span class="lab">MIT-BIH Supraventricular</span><span class="track"><span class="fill" style="width:99.1%"></span></span><span class="val">99.91%</span></div><h4>Positive predictive value (bars start at 90%)</h4><div class="bar"><span class="lab">MIT-BIH Arrhythmia</span><span class="track"><span class="fill" style="width:92.1%"></span></span><span class="val">99.21%</span></div>
-<div class="bar"><span class="lab">St Petersburg INCART</span><span class="track"><span class="fill" style="width:89.4%"></span></span><span class="val">98.94%</span></div>
-<div class="bar"><span class="lab">MIT-BIH Supraventricular</span><span class="track"><span class="fill" style="width:93.1%"></span></span><span class="val">99.31%</span></div></div>
-<div class="card"><h3>The detector costs little</h3><p>The study's chosen classifiers on the 21 DS2 patients never seen in training. Binary: Abnormal F1. 4-class: macro F1.</p><div class="scroll"><table><thead><tr><th>Goal</th><th>Default</th><th>Detected beats</th><th>Annotated beats</th></tr></thead><tbody><tr><td>Normal vs Abnormal</td><td>KNN, <code>rr</code></td><td class=n>0.619</td><td class=n>0.634</td></tr><tr><td>AAMI 4-class</td><td>Gradient Boosting, <code>rr+wavelet</code></td><td class=n>0.452</td><td class=n>0.453</td></tr></tbody></table></div></div>
+<div class="card"><h3>Beat detection finds almost every beat</h3><p>Pan-Tompkins against every annotated beat, 150 ms window.</p><h4>Sensitivity (bars start at 90%)</h4><div class="bar"><span class="lab">MIT-BIH Arrhythmia</span><span class="track"><span class="fill" style="width:97.6%"></span></span><span class="val">99.76%</span></div>
+<div class="bar"><span class="lab">St Petersburg INCART</span><span class="track"><span class="fill" style="width:96.5%"></span></span><span class="val">99.65%</span></div>
+<div class="bar"><span class="lab">MIT-BIH Supraventricular</span><span class="track"><span class="fill" style="width:99.2%"></span></span><span class="val">99.92%</span></div>
+<div class="bar"><span class="lab">MIT-BIH AF (rough check)</span><span class="track"><span class="fill" style="width:73.7%"></span></span><span class="val">97.37%</span></div><h4>Positive predictive value (bars start at 90%)</h4><div class="bar"><span class="lab">MIT-BIH Arrhythmia</span><span class="track"><span class="fill" style="width:91.1%"></span></span><span class="val">99.11%</span></div>
+<div class="bar"><span class="lab">St Petersburg INCART</span><span class="track"><span class="fill" style="width:88.9%"></span></span><span class="val">98.89%</span></div>
+<div class="bar"><span class="lab">MIT-BIH Supraventricular</span><span class="track"><span class="fill" style="width:92.9%"></span></span><span class="val">99.29%</span></div>
+<div class="bar"><span class="lab">MIT-BIH AF (rough check)</span><span class="track"><span class="fill" style="width:45.1%"></span></span><span class="val">94.51%</span></div></div>
+<div class="card"><h3>The detector costs little</h3><p>The study's chosen classifiers on the 21 DS2 patients never seen in training. Binary: Abnormal F1. 4-class: macro F1.</p><div class="scroll"><table><thead><tr><th>Goal</th><th>Default</th><th>Detected beats</th><th>Annotated beats</th></tr></thead><tbody><tr><td>Normal vs Abnormal</td><td>KNN, <code>rr</code></td><td class=n>0.610</td><td class=n>0.634</td></tr><tr><td>AAMI 4-class</td><td>Gradient Boosting, <code>rr+wavelet</code></td><td class=n>0.451</td><td class=n>0.453</td></tr></tbody></table></div></div>
 <div class="card wide"><h3>Normal vs Abnormal: every model on DS2</h3><p>Abnormal F1 with 95% intervals from resampling whole patients. Each model uses the feature set with its best validation score.</p><div class="bar ci best"><span class="lab">v0 baseline: Logistic Regression [v0]</span><span class="track"><span class="whisker" style="left:56.0%;width:32.2%"></span><span class="dot" style="left:73.0%"></span></span><span class="val">0.730</span></div>
 <div class="bar ci"><span class="lab">Logistic Regression [rr]</span><span class="track"><span class="whisker" style="left:50.9%;width:34.2%"></span><span class="dot" style="left:71.5%"></span></span><span class="val">0.715</span></div>
 <div class="bar ci"><span class="lab">SVM (RBF) [rr]</span><span class="track"><span class="whisker" style="left:49.4%;width:30.7%"></span><span class="dot" style="left:68.1%"></span></span><span class="val">0.681</span></div>
+<div class="bar ci"><span class="lab">LDA [v0]</span><span class="track"><span class="whisker" style="left:38.3%;width:46.0%"></span><span class="dot" style="left:65.3%"></span></span><span class="val">0.653</span></div>
 <div class="bar ci"><span class="lab">KNN [rr] tuned</span><span class="track"><span class="whisker" style="left:47.6%;width:31.5%"></span><span class="dot" style="left:63.4%"></span></span><span class="val">0.634</span></div>
 <div class="bar ci"><span class="lab">KNN [rr]</span><span class="track"><span class="whisker" style="left:40.4%;width:35.4%"></span><span class="dot" style="left:58.2%"></span></span><span class="val">0.583</span></div>
 <div class="bar ci"><span class="lab">1D CNN [waveform+rr]</span><span class="track"><span class="whisker" style="left:35.7%;width:39.1%"></span><span class="dot" style="left:54.4%"></span></span><span class="val">0.544</span></div>
@@ -150,6 +153,7 @@ result.to_csv("beats.csv")</pre><button type="button" data-copy="py">Copy</butto
 <div class="bar ci"><span class="lab">MLP [rr+amplitude]</span><span class="track"><span class="whisker" style="left:46.7%;width:10.7%"></span><span class="dot" style="left:53.3%"></span></span><span class="val">0.533</span></div>
 <div class="bar ci"><span class="lab">v0 baseline: Logistic Regression [v0]</span><span class="track"><span class="whisker" style="left:45.8%;width:11.4%"></span><span class="dot" style="left:52.1%"></span></span><span class="val">0.521</span></div>
 <div class="bar ci"><span class="lab">Logistic Regression [rr+amplitude]</span><span class="track"><span class="whisker" style="left:43.4%;width:14.4%"></span><span class="dot" style="left:51.1%"></span></span><span class="val">0.511</span></div>
+<div class="bar ci"><span class="lab">LDA [rr+amplitude]</span><span class="track"><span class="whisker" style="left:41.5%;width:12.8%"></span><span class="dot" style="left:49.0%"></span></span><span class="val">0.490</span></div>
 <div class="bar ci"><span class="lab">Gradient Boosting [rr+wavelet]</span><span class="track"><span class="whisker" style="left:36.3%;width:22.5%"></span><span class="dot" style="left:45.4%"></span></span><span class="val">0.454</span></div>
 <div class="bar ci"><span class="lab">Gradient Boosting [rr+wavelet] tuned</span><span class="track"><span class="whisker" style="left:36.0%;width:23.1%"></span><span class="dot" style="left:45.3%"></span></span><span class="val">0.453</span></div>
 <div class="bar ci"><span class="lab">Decision Tree [v0]</span><span class="track"><span class="whisker" style="left:34.7%;width:13.5%"></span><span class="dot" style="left:42.7%"></span></span><span class="val">0.427</span></div>
@@ -164,6 +168,18 @@ result.to_csv("beats.csv")</pre><button type="button" data-copy="py">Copy</butto
 <figure><img src="figures/protocols.png" alt="Random beat splits overstate results" loading="lazy"><figcaption>Random beat splits overstate results</figcaption></figure>
 <figure><img src="figures/sources_aami4.png" alt="Training on one database, testing on another" loading="lazy"><figcaption>Training on one database, testing on another</figcaption></figure>
 </div>
+<h2 style="margin-top:40px">More conditions</h2>
+<p>Beyond the four AAMI classes: bundle-branch block beats, atrial fibrillation, and rhythm states built from the beat labels.</p>
+<div class="cards">
+<div class="card"><h3>Atrial fibrillation from the rhythm alone</h3><p>64-beat windows from detected beats, trained on the MIT-BIH Atrial Fibrillation Database.</p><div class="scroll"><table><thead><tr><th>Tested on</th><th>Sensitivity</th><th>Specificity</th><th>+P</th></tr></thead><tbody><tr><td>afdb (record-grouped CV)</td><td class=n>90.5%</td><td class=n>93.1%</td><td class=n>91.4%</td></tr><tr><td>mitdb, all 44 records (never seen)</td><td class=n>93.0%</td><td class=n>78.7%</td><td class=n>35.1%</td></tr><tr><td>mitdb DS2, all beats</td><td class=n>91.0%</td><td class=n>74.3%</td><td class=n>37.6%</td></tr><tr><td>mitdb DS2, ventricular beats left out</td><td class=n>88.5%</td><td class=n>82.2%</td><td class=n>46.7%</td></tr></tbody></table></div></div>
+<div class="card"><h3>Bundle-branch block beats</h3><p>Six classes on DS2, Logistic Regression on <code>rr+amplitude</code> (chosen by cross-validation on DS1). F1 per class; macro F1 0.412.</p><div class="bar"><span class="lab">Normal</span><span class="track"><span class="fill" style="width:74.9%"></span></span><span class="val">0.75</span></div>
+<div class="bar"><span class="lab">Left bundle-branch block</span><span class="track"><span class="fill" style="width:26.1%"></span></span><span class="val">0.26</span></div>
+<div class="bar"><span class="lab">Right bundle-branch block</span><span class="track"><span class="fill" style="width:23.4%"></span></span><span class="val">0.23</span></div>
+<div class="bar"><span class="lab">S</span><span class="track"><span class="fill" style="width:26.0%"></span></span><span class="val">0.26</span></div>
+<div class="bar"><span class="lab">V</span><span class="track"><span class="fill" style="width:84.5%"></span></span><span class="val">0.84</span></div>
+<div class="bar"><span class="lab">F</span><span class="track"><span class="fill" style="width:12.4%"></span></span><span class="val">0.12</span></div></div>
+<div class="card wide"><h3>Rhythm states on patients never seen</h3><p>Share of the beats in each state found by the rules (sensitivity) and share of flagged beats that are right (+P), on the 21 DS2 patients.</p><div class="scroll"><table><thead><tr><th>State</th><th>Beats</th><th>Sensitivity</th><th>+P</th></tr></thead><tbody><tr><td>Ventricular bigeminy</td><td class=n>1,906</td><td class=n>80.3%</td><td class=n>91.1%</td></tr><tr><td>Ventricular trigeminy</td><td class=n>178</td><td class=n>69.7%</td><td class=n>82.7%</td></tr><tr><td>Ventricular tachycardia</td><td class=n>69</td><td class=n>72.5%</td><td class=n>1.6%</td></tr><tr><td>Supraventricular tachyarrhythmia</td><td class=n>66</td><td class=n>15.2%</td><td class=n>8.4%</td></tr><tr><td>Atrial fibrillation</td><td class=n>6,902</td><td class=n>89.8%</td><td class=n>48.6%</td></tr></tbody></table></div></div>
+</div>
 <p style="margin-top:16px">All tables and figures: <a href="https://github.com/usmhic/ecg-classification/blob/main/results/REPORT.md">results/REPORT.md</a>.</p>
 </div></section>
 
@@ -173,6 +189,7 @@ result.to_csv("beats.csv")</pre><button type="button" data-copy="py">Copy</butto
 <tr><td>Data</td><td>MIT-BIH Arrhythmia Database (48 half-hour two-lead recordings, 360 Hz)</td><td><code>datasets.py</code></td><td><a href="#ref-moody2001">Moody and Mark 2001</a>, <a href="#ref-goldberger2000">Goldberger et al. 2000</a></td></tr>
 <tr><td>Data</td><td>St Petersburg INCART 12-lead Arrhythmia Database</td><td><code>datasets.py</code></td><td><a href="#ref-incartdb"> 2008</a>, <a href="#ref-goldberger2000">Goldberger et al. 2000</a></td></tr>
 <tr><td>Data</td><td>MIT-BIH Supraventricular Arrhythmia Database</td><td><code>datasets.py</code></td><td><a href="#ref-greenwald1990">Greenwald 1990</a>, <a href="#ref-goldberger2000">Goldberger et al. 2000</a></td></tr>
+<tr><td>Data</td><td>MIT-BIH Atrial Fibrillation Database (25 ten-hour recordings with rhythm labels)</td><td><code>datasets.RHYTHM_DATASETS</code></td><td><a href="#ref-moody1983">Moody and Mark 1983</a>, <a href="#ref-goldberger2000">Goldberger et al. 2000</a></td></tr>
 <tr><td>Data</td><td>Inter-patient split DS1 / DS2 (record 202 moved to DS1, see below)</td><td><code>datasets.DS1, datasets.DS2</code></td><td><a href="#ref-dechazal2004">de Chazal et al. 2004</a></td></tr>
 <tr><td>Data</td><td>Paced records excluded; beat symbols grouped into AAMI classes N, S, V, F, Q</td><td><code>labels.py</code></td><td><a href="#ref-aami-ec57">Association for the Advancement of Medical Instrumentation 2012</a>, <a href="#ref-dechazal2004">de Chazal et al. 2004</a></td></tr>
 <tr><td>Preprocessing</td><td>Polyphase resampling to 360 Hz</td><td><code>preprocessing.resample</code></td><td><a href="#ref-virtanen2020">Virtanen and others 2020</a></td></tr>
@@ -192,6 +209,10 @@ result.to_csv("beats.csv")</pre><button type="button" data-copy="py">Copy</butto
 <tr><td>Classifiers</td><td>Multilayer perceptron, trained with Adam</td><td><code>models.make_model</code></td><td><a href="#ref-hastie2009">Hastie et al. 2009</a>, <a href="#ref-kingma2015">Kingma and Ba 2015</a></td></tr>
 <tr><td>Classifiers</td><td>1D CNN on the raw beat (batch normalisation, Adam)</td><td><code>cnn.CNNClassifier</code></td><td><a href="#ref-kiranyaz2016">Kiranyaz et al. 2016</a>, <a href="#ref-ioffe2015">Ioffe and Szegedy 2015</a>, <a href="#ref-kingma2015">Kingma and Ba 2015</a></td></tr>
 <tr><td>Classifiers</td><td>Class-balanced sample weights, at most 20,000 training beats per class</td><td><code>models.fit, classifier.capped</code></td><td>this work</td></tr>
+<tr><td>More conditions</td><td>Six beat classes: normal, left and right bundle-branch block, S, V, F</td><td><code>labels.TASKS[&quot;bbb&quot;], study.experiments.run_conditions</code></td><td><a href="#ref-huang2014">Huang et al. 2014</a></td></tr>
+<tr><td>Rhythm</td><td>Atrial fibrillation from RR irregularity: normalised RMSSD, turning point ratio, Shannon entropy, on 64-beat windows</td><td><code>af.py</code></td><td><a href="#ref-dash2009">Dash et al. 2009</a>; combined by logistic regression (this work)</td></tr>
+<tr><td>Rhythm</td><td>Rhythm states from beat labels: bigeminy, trigeminy, ventricular and supraventricular runs, slow and fast heart rate, named as in the MIT-BIH rhythm annotations</td><td><code>rhythm.beat_states</code></td><td><a href="#ref-moody2001">Moody and Mark 2001</a>; rules are this work</td></tr>
+<tr><td>Classifiers</td><td>Linear discriminants with equal class priors</td><td><code>models.BalancedLDA</code></td><td><a href="#ref-dechazal2004">de Chazal et al. 2004</a></td></tr>
 <tr><td>Recording summary</td><td>Heart rate variability from normal-to-normal intervals: SDNN, RMSSD, pNN50</td><td><code>rhythm.hrv</code></td><td><a href="#ref-taskforce1996">Task Force of the European Society of Cardiology et al. 1996</a></td></tr>
 <tr><td>Recording summary</td><td>Runs of consecutive ectopic beats (single, pairs, 3 or more)</td><td><code>rhythm.ectopic_runs</code></td><td>this work</td></tr>
 <tr><td>Evaluation</td><td>Se, +P and F1 per class; macro F1</td><td><code>evaluation.metrics</code></td><td><a href="#ref-aami-ec57">Association for the Advancement of Medical Instrumentation 2012</a>, <a href="#ref-dechazal2004">de Chazal et al. 2004</a></td></tr>
@@ -205,6 +226,7 @@ result.to_csv("beats.csv")</pre><button type="button" data-copy="py">Copy</butto
 <li id="ref-breiman2001"><b>Breiman (2001).</b> <a href="https://doi.org/10.1023/A:1010933404324">Random Forests</a>. <i>Machine Learning</i>.</li>
 <li id="ref-butterworth1930"><b>Butterworth (1930).</b> On the Theory of Filter Amplifiers. <i>Experimental Wireless and the Wireless Engineer</i>.</li>
 <li id="ref-cortes1995"><b>Cortes and Vapnik (1995).</b> <a href="https://doi.org/10.1007/BF00994018">Support-vector networks</a>. <i>Machine Learning</i>.</li>
+<li id="ref-dash2009"><b>Dash et al. (2009).</b> <a href="https://doi.org/10.1007/s10439-009-9740-z">Automatic Real Time Detection of Atrial Fibrillation</a>. <i>Annals of Biomedical Engineering</i>.</li>
 <li id="ref-daubechies1988"><b>Daubechies (1988).</b> <a href="https://doi.org/10.1002/cpa.3160410705">Orthonormal bases of compactly supported wavelets</a>. <i>Communications on Pure and Applied Mathematics</i>.</li>
 <li id="ref-dechazal2004"><b>de Chazal et al. (2004).</b> <a href="https://doi.org/10.1109/TBME.2004.827359">Automatic classification of heartbeats using ECG morphology and heartbeat interval features</a>. <i>IEEE Transactions on Biomedical Engineering</i>.</li>
 <li id="ref-field2007"><b>Field and Welsh (2007).</b> <a href="https://doi.org/10.1111/j.1467-9868.2007.00593.x">Bootstrapping clustered data</a>. <i>Journal of the Royal Statistical Society: Series B (Statistical Methodology)</i>.</li>
@@ -212,6 +234,7 @@ result.to_csv("beats.csv")</pre><button type="button" data-copy="py">Copy</butto
 <li id="ref-goldberger2000"><b>Goldberger et al. (2000).</b> <a href="https://doi.org/10.1161/01.CIR.101.23.e215">PhysioBank, PhysioToolkit, and PhysioNet: Components of a New Research Resource for Complex Physiologic Signals</a>. <i>Circulation</i>.</li>
 <li id="ref-greenwald1990"><b>Greenwald (1990).</b> <a href="https://dspace.mit.edu/handle/1721.1/29206">Improved detection and classification of arrhythmias in noise-corrupted electrocardiograms using contextual information</a>. <i>Harvard-MIT Division of Health Sciences and Technology</i>.</li>
 <li id="ref-hastie2009"><b>Hastie et al. (2009).</b> <a href="https://doi.org/10.1007/978-0-387-84858-7">The Elements of Statistical Learning: Data Mining, Inference, and Prediction</a>. <i>Springer</i>.</li>
+<li id="ref-huang2014"><b>Huang et al. (2014).</b> <a href="https://doi.org/10.1186/1475-925X-13-72">Detection of inter-patient left and right bundle branch block heartbeats in ECG using ensemble classifiers</a>. <i>BioMedical Engineering OnLine</i>.</li>
 <li id="ref-ioffe2015"><b>Ioffe and Szegedy (2015).</b> Batch Normalization: Accelerating Deep Network Training by Reducing Internal Covariate Shift. <i>Proceedings of the 32nd International Conference on Machine Learning</i>.</li>
 <li id="ref-ke2017"><b>Ke et al. (2017).</b> LightGBM: A Highly Efficient Gradient Boosting Decision Tree. <i>Advances in Neural Information Processing Systems</i>.</li>
 <li id="ref-kingma2015"><b>Kingma and Ba (2015).</b> <a href="https://arxiv.org/abs/1412.6980">Adam: A Method for Stochastic Optimization</a>. <i>International Conference on Learning Representations (ICLR)</i>.</li>
@@ -221,6 +244,7 @@ result.to_csv("beats.csv")</pre><button type="button" data-copy="py">Copy</butto
 <li id="ref-mallat1989"><b>Mallat (1989).</b> <a href="https://doi.org/10.1109/34.192463">A theory for multiresolution signal decomposition: the wavelet representation</a>. <i>IEEE Transactions on Pattern Analysis and Machine Intelligence</i>.</li>
 <li id="ref-mondejar2019"><b>Mond\&#x27;ejar-Guerra et al. (2019).</b> <a href="https://doi.org/10.1016/j.bspc.2018.08.007">Heartbeat classification fusing temporal and morphological information of ECGs via ensemble of classifiers</a>. <i>Biomedical Signal Processing and Control</i>.</li>
 <li id="ref-moody2001"><b>Moody and Mark (2001).</b> <a href="https://doi.org/10.1109/51.932724">The impact of the MIT-BIH Arrhythmia Database</a>. <i>IEEE Engineering in Medicine and Biology Magazine</i>.</li>
+<li id="ref-moody1983"><b>Moody and Mark (1983).</b> A new method for detecting atrial fibrillation using R-R intervals. <i>Computers in Cardiology</i>.</li>
 <li id="ref-pan1985"><b>Pan and Tompkins (1985).</b> <a href="https://doi.org/10.1109/TBME.1985.325532">A Real-Time QRS Detection Algorithm</a>. <i>IEEE Transactions on Biomedical Engineering</i>.</li>
 <li id="ref-pedregosa2011"><b>Pedregosa and others (2011).</b> Scikit-learn: Machine Learning in Python. <i>Journal of Machine Learning Research</i>.</li>
 <li id="ref-taskforce1996"><b>Task Force of the European Society of Cardiology et al. (1996).</b> <a href="https://doi.org/10.1161/01.CIR.93.5.1043">Heart rate variability: Standards of measurement, physiological interpretation, and clinical use</a>. <i>Circulation</i>.</li>

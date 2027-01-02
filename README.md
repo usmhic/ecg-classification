@@ -2,9 +2,10 @@
 
 A Python package that labels every heartbeat of a single-lead ECG with its AAMI class, plus the reproducible study behind it.
 
-- **Classes:** N (normal or bundle-branch block), S (supraventricular ectopic), V (ventricular ectopic), F (fusion), or the binary Normal vs Abnormal.
+- **Beats:** N (normal or bundle-branch block), S (supraventricular ectopic), V (ventricular ectopic), F (fusion); or Normal vs Abnormal; or N, left and right bundle-branch block, S, V, F.
+- **Rhythm:** atrial fibrillation from RR irregularity, ventricular bigeminy and trigeminy, ventricular and supraventricular runs, slow and fast heart rate, heart rate variability.
 - **Pipeline:** filtering, Pan-Tompkins R-peak detection, beat segmentation, RR and morphology features, and a classifier, so it works on recordings without annotations.
-- **Study:** 3 public databases, 9 feature sets, 9 models, and evaluation that keeps patients separate between training and testing.
+- **Study:** 4 public databases, 9 feature sets, 10 models, and evaluation that keeps patients separate between training and testing.
 - **Sources:** [REFERENCES.md](REFERENCES.md) maps every step to the paper it comes from and the module that implements it; BibTeX in [docs/references.bib](docs/references.bib).
 - **Results:** [results/REPORT.md](results/REPORT.md) (generated). **Website:** [docs/index.html](docs/index.html), built by `ecg-classify study site`. **Previous version:** [v0/](v0/) (the original notebook and presentation).
 
@@ -24,6 +25,7 @@ From the command line:
 
 ```bash
 ecg-classify train --task aami4 --out model.joblib        # downloads MIT-BIH (~100 MB), trains on DS1
+                                                          # (--task binary or bbb for the other goals)
 ecg-classify predict path/to/record --model model.joblib  # a WFDB record (path without extension)
 ecg-classify predict ecg.csv --fs 250 --out beats.csv     # or a one-column CSV / .npy signal in mV
 ecg-classify evaluate path/to/record --model model.joblib # compare with the record's own annotations
@@ -40,21 +42,26 @@ print(result)                                # beats per class and mean heart ra
 result.to_csv("beats.csv")                   # time, RR interval and class of every beat
 ```
 
-`predict` prints the count and share of each class, for example for MIT-BIH record 233, a patient never seen in training:
+`predict` prints the beats per class and what they add up to, for example for MIT-BIH record 221, a patient never seen in training:
 
 ```
-3075 beats in 30.1 min, mean heart rate 102 bpm
-  N            971   31.6%  normal or bundle-branch block
-  S              1    0.0%  supraventricular ectopic
-  V            840   27.3%  ventricular ectopic
-  F           1263   41.1%  fusion
-Heart rate variability (normal beats): SDNN 14 ms, RMSSD 18 ms, pNN50 0.9%
-S beats: 1 single, 0 pairs, 0 runs of 3 or more (longest 1)
-V beats: 710 single, 56 pairs, 6 runs of 3 or more (longest 3)
-F beats: 321 single, 119 pairs, 167 runs of 3 or more (longest 20)
+2421 beats in 30.1 min, mean heart rate 81 bpm
+  N           1936   80.0%  normal or bundle-branch block
+  S             94    3.9%  supraventricular ectopic
+  V            391   16.2%  ventricular ectopic
+  F              0    0.0%  fusion
+Heart rate variability (normal beats): SDNN 172 ms, RMSSD 220 ms, pNN50 68.0%
+S beats: 94 single, 0 pairs, 0 runs of 3 or more (longest 1)
+V beats: 379 single, 3 pairs, 2 runs of 3 or more (longest 3)
+Rhythm states:
+  ventricular trigeminy: 8 episodes, 3.0% of beats
+  ventricular tachycardia (3+ V beats above 100 bpm): 2 episodes, 0.2% of beats
+  atrial fibrillation: 1 episode, 99.4% of beats
 ```
 
-The cardiologists' annotations for that record are 2,230 N, 831 V, 11 F and 7 S: the V beats are found, but many normal beats are called fusion, which also makes the heart rate variability unreliable here. Results on unseen patients vary a lot from one patient to the next (see below).
+The cardiologists' annotations agree on most of it: 2,031 N and 396 V beats, atrial fibrillation throughout, with 8 trigeminy and 2 ventricular tachycardia episodes. The 94 S beats are wrong (the irregular AF rhythm looks premature), and heart rate variability means little during AF. Results vary a lot from one patient to the next (see below).
+
+For left and right bundle-branch block beats as classes of their own, train with `--task bbb`.
 
 ## Layout
 
@@ -68,10 +75,11 @@ src/ecg_classification/
   detection.py      Beat detection  Pan-Tompkins R-peak detector, detection scores
   beats.py          Segmentation    one 216-sample window and RR intervals per beat
   features.py       Features        feature blocks and the 9 feature sets
-  models.py, cnn.py Classifiers     the 9 classifiers and a shared training helper
+  models.py, cnn.py Classifiers     the 10 classifiers and a shared training helper
   evaluation.py     Evaluation      metrics, record-level bootstrap confidence intervals
   classifier.py     Pipeline        BeatClassifier: raw ECG in, one label per beat out
-  rhythm.py         Summary         heart rate variability, runs of ectopic beats
+  af.py             Rhythm          atrial fibrillation from RR intervals (model shipped in af_model.json)
+  rhythm.py         Rhythm          heart rate variability, ectopic runs, rhythm states
   config.py                         every fixed choice (window, filters, seeds, paths)
   cli.py                            the ecg-classify command
   study/
@@ -88,8 +96,8 @@ v0/                 the first version, unchanged
 
 ```bash
 ecg-classify study                   # everything (~1.5 GB download the first time; a few hours on a laptop CPU)
-ecg-classify study models final      # or some stages: datasets, models, external, tuning,
-                                     # protocols, sources, final, detection, report, site
+ecg-classify study models final      # or some stages: datasets, models, external, tuning, protocols,
+                                     # sources, final, detection, conditions, rhythm, report, site
 python run.py models                 # the same, without installing
 ```
 
@@ -101,23 +109,37 @@ Every stage of the study has been run; all tables are in `results/tables/` and t
 
 | Pan-Tompkins detection (150 ms window) | Records | Sensitivity | +P |
 |---|---|---|---|
-| MIT-BIH Arrhythmia | 44 | 99.74% | 99.21% |
-| St Petersburg INCART (lead II) | 75 | 98.47% | 98.94% |
-| MIT-BIH Supraventricular | 78 | 99.91% | 99.31% |
+| MIT-BIH Arrhythmia | 44 | 99.76% | 99.11% |
+| St Petersburg INCART (lead II) | 75 | 99.65% | 98.89% |
+| MIT-BIH Supraventricular | 78 | 99.92% | 99.29% |
+| MIT-BIH Atrial Fibrillation (against its unaudited beat marks) | 23 | 97.37% | 94.51% |
 
-On DS2 (21 patients never seen in training), with 95% intervals from resampling whole patients:
+Beat classes on DS2 (21 patients never seen in training), with 95% intervals from resampling whole patients:
 
 | Goal | The study's choice (tuned, chosen without DS2) | Score | Highest on DS2 |
 |---|---|---|---|
 | Binary, Abnormal F1 | KNN (31 neighbours), `rr` features | 0.634 (0.476-0.791) | v0 Logistic Regression, 0.730 |
 | AAMI 4-class, macro F1 | Gradient Boosting, `rr+wavelet` features | 0.453 (0.360-0.591) | SVM, `rr+amplitude`, 0.554 |
+| 6 classes with bundle-branch block, macro F1 | Logistic Regression, `rr+amplitude` (chosen by DS1 cross-validation) | 0.412 | |
+
+Rhythm, on patients never seen in training:
+
+| | Sensitivity | Specificity or +P |
+|---|---|---|
+| Atrial fibrillation, AF Database (record-grouped CV), 64-beat windows | 90.5% | specificity 93.1% |
+| Atrial fibrillation, MIT-BIH DS2, ventricular beats left out | 88.5% | specificity 82.2%, +P 46.7% |
+| Ventricular bigeminy, DS2 beats | 80.3% | +P 91.1% |
+| Ventricular trigeminy, DS2 beats | 69.7% | +P 82.7% |
+| Ventricular tachycardia, DS2 beats | 72.5% | +P 1.6% |
 
 - The choice is made by the validation score, never by DS2, so it is not the model with the highest DS2 score. The intervals are wide and overlap: patients differ a lot, and 21 of them cannot separate most models.
-- With beats from the detector instead of the annotations, the choices score 0.619 (binary) and 0.452 (4-class): the detector costs little.
+- With beats from the detector instead of the annotations, the choices score 0.610 (binary) and 0.451 (4-class).
 - A random beat split, where one patient's beats land in both training and test, overstates 4-class macro F1 by 0.2 to 0.5 (`protocols`).
-- The 4-class goal is hard: V beats are found well, S and F beats poorly.
+- The 4-class goal is hard: V beats are found well, S and F beats poorly. Bundle-branch block beats are found poorly across patients (F1 0.26 left, 0.23 right): only 2 to 3 training patients show each.
+- MIT-BIH has many irregular rhythms that are not AF, so AF alarms there are right less than half the time; leaving out ventricular beats cuts the false alarms. Ventricular tachycardia is over-called because misclassified V beats form false runs; with the cardiologists' beat labels the same rule is always right (+P 100%).
+- Linear discriminants, the classifier of de Chazal et al., reach 0.653 (binary) and 0.490 (4-class) on DS2 but rank below the choices on validation.
 
-These tables were computed with scikit-learn 1.10, except `models.csv`, which comes from the earlier run. DS2 predictions missing from the cache were recomputed for `final`, so a few leaderboard values differ slightly from `models.csv` (for example MLP `rr+amplitude`: 0.533 vs 0.548).
+These tables were computed with scikit-learn 1.10, except the rows of `models.csv` from the earlier run. DS2 predictions missing from the cache were recomputed for `final`, so a few leaderboard values differ slightly from `models.csv` (for example MLP `rr+amplitude`: 0.533 vs 0.548).
 
 ## Study design
 
@@ -136,6 +158,7 @@ A database was included only if it is **openly available**, has **beat-by-beat e
 
 | Database | Records | Rate | Role here |
 |---|---|---|---|
+| [MIT-BIH Atrial Fibrillation](https://physionet.org/content/afdb/1.0.0/) (afdb) | 25 × 10 h (23 with signals) | 250 Hz | Training and CV for atrial fibrillation (rhythm labels only) |
 | [MIT-BIH Arrhythmia](https://physionet.org/content/mitdb/1.0.0/) (mitdb) | 48 × 30 min, 47 subjects | 360 Hz | Main benchmark: DS1 (train) / DS2 (test) |
 | [St Petersburg INCART](https://physionet.org/content/incartdb/1.0.0/) (incartdb) | 75 × 30 min, 32 subjects, 12 leads | 257 Hz | Independent test and extra training data; rich in V beats |
 | [MIT-BIH Supraventricular](https://physionet.org/content/svdb/1.0.0/) (svdb) | 78 × 30 min | 128 Hz | Independent test and extra training data; rich in S beats |
@@ -173,9 +196,9 @@ In the study, beat positions come from the reference annotations, as in most pub
 
 ### Models
 
-Logistic Regression, Gaussian Naive Bayes, KNN and Decision Tree (the four v0 models), plus Random Forest, Gradient Boosting (histogram-based), SVM with an RBF kernel, a two-layer MLP, and a small 1D CNN (three convolution blocks on the raw beat, RR features joined before the classifier). Defaults are in [models.py](src/ecg_classification/models.py).
+Logistic Regression, Gaussian Naive Bayes, KNN and Decision Tree (the four v0 models), plus Random Forest, Gradient Boosting (histogram-based), SVM with an RBF kernel, a two-layer MLP, linear discriminants with equal class priors (the classifier of de Chazal et al.), and a small 1D CNN (three convolution blocks on the raw beat, RR features joined before the classifier). Defaults are in [models.py](src/ecg_classification/models.py).
 
-Class imbalance is handled the same way for all models: each training beat is weighted inversely to its class frequency. KNN cannot use weights. To bound training time, at most 20,000 beats per AAMI class are used for training (this only affects N).
+Class imbalance is handled the same way for all models: each training beat is weighted inversely to its class frequency. KNN cannot use weights; linear discriminants use equal priors instead. To bound training time, at most 20,000 beats per AAMI class are used for training (this only affects N).
 
 ### Evaluation
 
@@ -191,6 +214,8 @@ The key rule is that **no patient appears in both training and test data**, and 
 | `external` | Do the configurations transfer to other hospitals? | Every configuration trained on DS1 and tested on INCART and SVDB |
 | `final` | How certain are the differences? | 95% confidence intervals by resampling whole records (1,000 bootstrap draws), and a paired bootstrap comparison against the best model |
 | `detection` | Does it still work without annotated beat positions? | Pan-Tompkins detection on every database, and the default classifier on DS2 with detected beats |
+| `conditions` | Can bundle-branch block beats be told apart? | 6 classes, 5 models x 4 feature sets, grouped CV on DS1, test on DS2 |
+| `rhythm` | Atrial fibrillation and rhythm states | AF detector trained on afdb (record-grouped CV), tested on MIT-BIH; rule-based states on DS2 against the rhythm annotations |
 
 Metrics: sensitivity (Se), positive predictive value (+P), F1 per class, macro F1, balanced accuracy, specificity, and for the binary goal AUROC and AUPRC. Accuracy is reported but not used, because about 89% of beats are normal.
 

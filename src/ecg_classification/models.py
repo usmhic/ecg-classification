@@ -11,6 +11,8 @@ All classical models are the scikit-learn implementations [pedregosa2011]:
 - a two-layer MLP trained with Adam [kingma2015]
 - a small 1D CNN on the raw beat (cnn.py), in the spirit of Kiranyaz et al.
   [kiranyaz2016]
+- linear discriminants with equal class priors, the classifier of de Chazal et
+  al. [dechazal2004] (shrinkage of the covariance estimate added for stability)
 
 Class imbalance is handled the same way for every model: each training beat is
 weighted inversely to its class frequency ("balanced" weights). KNN is the only
@@ -18,6 +20,10 @@ model that cannot use weights and is trained without them.
 """
 import inspect
 
+import numpy as np
+
+from sklearn.base import BaseEstimator, ClassifierMixin
+from sklearn.discriminant_analysis import LinearDiscriminantAnalysis
 from sklearn.ensemble import HistGradientBoostingClassifier, RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
 from sklearn.naive_bayes import GaussianNB
@@ -52,6 +58,7 @@ def make_model(name, **params):
         "MLP": lambda p: scaled(MLPClassifier(
             **{"hidden_layer_sizes": (128, 64), "early_stopping": True, "max_iter": 300,
                "random_state": SEED, **p})),
+        "LDA": lambda p: scaled(BalancedLDA(**p)),
         # Deep learning on the raw beat
         "1D CNN": lambda p: _cnn()(**p),
     }
@@ -59,8 +66,33 @@ def make_model(name, **params):
 
 
 MODELS = ["Logistic Regression", "Naive Bayes", "KNN", "Decision Tree",
-          "Random Forest", "Gradient Boosting", "SVM (RBF)", "MLP"]
+          "Random Forest", "Gradient Boosting", "SVM (RBF)", "MLP", "LDA"]
 CNN = "1D CNN"
+
+
+class BalancedLDA(ClassifierMixin, BaseEstimator):
+    """Linear discriminant analysis with equal class priors [dechazal2004].
+
+    Equal priors play the role that balanced sample weights play for the other
+    models, which LinearDiscriminantAnalysis does not accept.
+    """
+
+    def __init__(self, shrinkage="auto"):
+        self.shrinkage = shrinkage
+
+    def fit(self, X, y):
+        classes = np.unique(y)
+        self.lda_ = LinearDiscriminantAnalysis(solver="lsqr", shrinkage=self.shrinkage,
+                                               priors=np.full(len(classes), 1 / len(classes)))
+        self.lda_.fit(X, y)
+        self.classes_ = self.lda_.classes_
+        return self
+
+    def predict(self, X):
+        return self.lda_.predict(X)
+
+    def predict_proba(self, X):
+        return self.lda_.predict_proba(X)
 
 
 def fit(model, X, y):

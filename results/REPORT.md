@@ -46,15 +46,15 @@ Feature sets (CV score across the models trained on each set):
 
 | feature_set   |   mean |   max |
 |:--------------|-------:|------:|
-| rr+morphology |  0.497 | 0.629 |
-| rr+wavelet    |  0.518 | 0.628 |
-| all           |  0.517 | 0.623 |
-| rr+amplitude  |  0.547 | 0.618 |
-| v0            |  0.533 | 0.593 |
-| rr            |  0.490 | 0.564 |
-| wavelet       |  0.399 | 0.488 |
+| rr+morphology |  0.487 | 0.629 |
+| rr+wavelet    |  0.507 | 0.628 |
+| all           |  0.510 | 0.623 |
+| rr+amplitude  |  0.525 | 0.618 |
+| v0            |  0.528 | 0.593 |
+| rr            |  0.462 | 0.564 |
+| wavelet       |  0.396 | 0.488 |
 | waveform+rr   |  0.447 | 0.447 |
-| morphology    |  0.378 | 0.437 |
+| morphology    |  0.383 | 0.437 |
 
 ### AAMI 4-class (N, S, V, F)
 
@@ -81,14 +81,14 @@ Feature sets (CV score across the models trained on each set):
 
 | feature_set   |   mean |   max |
 |:--------------|-------:|------:|
-| rr+wavelet    |  0.411 | 0.486 |
-| all           |  0.411 | 0.478 |
-| rr+morphology |  0.402 | 0.473 |
-| rr+amplitude  |  0.434 | 0.471 |
-| v0            |  0.400 | 0.445 |
-| rr            |  0.353 | 0.414 |
-| wavelet       |  0.338 | 0.395 |
-| morphology    |  0.309 | 0.370 |
+| rr+wavelet    |  0.399 | 0.486 |
+| all           |  0.404 | 0.478 |
+| rr+morphology |  0.389 | 0.473 |
+| rr+amplitude  |  0.425 | 0.471 |
+| v0            |  0.396 | 0.445 |
+| rr            |  0.345 | 0.414 |
+| wavelet       |  0.333 | 0.395 |
+| morphology    |  0.308 | 0.370 |
 | waveform+rr   |  0.352 | 0.352 |
 
 ## 3. External databases (trained on DS1, tested on INCART and SVDB)
@@ -145,6 +145,7 @@ Each model with its best feature set (by validation score). `p_vs_best` is the s
 | f1_abnormal | v0 baseline: Logistic Regression [v0] |   0.730 |    0.560 |     0.882 |     nan     |
 | f1_abnormal | Logistic Regression [rr]              |   0.715 |    0.509 |     0.852 |       0.389 |
 | f1_abnormal | SVM (RBF) [rr]                        |   0.681 |    0.494 |     0.800 |       0.272 |
+| f1_abnormal | LDA [v0]                              |   0.653 |    0.383 |     0.842 |       0.069 |
 | f1_abnormal | KNN [rr] tuned                        |   0.634 |    0.476 |     0.791 |       0.016 |
 | f1_abnormal | KNN [rr]                              |   0.583 |    0.404 |     0.758 |       0.000 |
 | f1_abnormal | 1D CNN [waveform+rr]                  |   0.544 |    0.357 |     0.748 |       0.006 |
@@ -181,6 +182,7 @@ Every metric of the final model (params: `{"n_neighbors": 31}`):
 | macro_f1 | MLP [rr+amplitude]                    |   0.533 |    0.467 |     0.575 |       0.358 |
 | macro_f1 | v0 baseline: Logistic Regression [v0] |   0.521 |    0.458 |     0.572 |       0.307 |
 | macro_f1 | Logistic Regression [rr+amplitude]    |   0.511 |    0.434 |     0.578 |       0.364 |
+| macro_f1 | LDA [rr+amplitude]                    |   0.490 |    0.415 |     0.543 |       0.075 |
 | macro_f1 | Gradient Boosting [rr+wavelet]        |   0.454 |    0.363 |     0.587 |       0.220 |
 | macro_f1 | Gradient Boosting [rr+wavelet] tuned  |   0.453 |    0.360 |     0.591 |       0.212 |
 | macro_f1 | Decision Tree [v0]                    |   0.427 |    0.347 |     0.482 |       0.001 |
@@ -300,22 +302,76 @@ Cells where the test database is also a training source use 5-fold record-groupe
 
 Pan-Tompkins R-peak detection against every annotated beat (150 ms matching window):
 
-| database   |   records |     tp |   fn |   fp |     se |    ppv |
-|:-----------|----------:|-------:|-----:|-----:|-------:|-------:|
-| mitdb      |        44 | 100471 |  262 |  803 | 0.9974 | 0.9921 |
-| incartdb   |        75 | 173223 | 2684 | 1859 | 0.9847 | 0.9894 |
-| svdb       |        78 | 184412 |  171 | 1281 | 0.9991 | 0.9931 |
+| database               |   records |      tp |    fn |    fp |     se |    ppv |
+|:-----------------------|----------:|--------:|------:|------:|-------:|-------:|
+| mitdb                  |        44 |  100487 |   246 |   899 | 0.9976 | 0.9911 |
+| incartdb               |        75 |  175286 |   621 |  1969 | 0.9965 | 0.9889 |
+| svdb                   |        78 |  184428 |   155 |  1323 | 0.9992 | 0.9929 |
+| afdb (unaudited beats) |        23 | 1098886 | 29675 | 63773 | 0.9737 | 0.9451 |
 
 The default classifier (trained on DS1 annotations) on DS2, with beats from the detector vs from the annotations:
 
 | task   | model             | feature_set   | beats     |   missed_beats |   extra_detections |   macro_f1 |   balanced_accuracy |
 |:-------|:------------------|:--------------|:----------|---------------:|-------------------:|-----------:|--------------------:|
-| binary | KNN               | rr            | detected  |            123 |                 71 |      0.784 |               0.798 |
+| binary | KNN               | rr            | detected  |            123 |                149 |      0.779 |               0.792 |
 | binary | KNN               | rr            | annotated |              0 |                  0 |      0.793 |               0.805 |
-| aami4  | Gradient Boosting | rr+wavelet    | detected  |            123 |                 71 |      0.452 |               0.530 |
+| aami4  | Gradient Boosting | rr+wavelet    | detected  |            123 |                149 |      0.451 |               0.529 |
 | aami4  | Gradient Boosting | rr+wavelet    | annotated |              0 |                  0 |      0.453 |               0.529 |
+
+## 9. Bundle-branch block beats (N, LBBB, RBBB, S, V, F; DS1 -> DS2)
+
+Only MIT-BIH labels left and right bundle-branch block beats, so the configuration is chosen by cross-validation on DS1 alone. Ranked by that score:
+
+| model               | feature_set   |   macro_f1 |   f1_n |   f1_lbbb |   f1_rbbb |   f1_s |   f1_v |   f1_f |   cv_macro_f1 |
+|:--------------------|:--------------|-----------:|-------:|----------:|----------:|-------:|-------:|-------:|--------------:|
+| Logistic Regression | rr+amplitude  |      0.412 |  0.749 |     0.261 |     0.234 |  0.260 |  0.845 |  0.124 |         0.312 |
+| Gradient Boosting   | rr+wavelet    |      0.307 |  0.821 |     0.002 |     0.001 |  0.187 |  0.817 |  0.015 |         0.310 |
+| LDA                 | all           |      0.296 |  0.718 |     0.008 |     0.007 |  0.182 |  0.773 |  0.088 |         0.306 |
+| Gradient Boosting   | rr+morphology |      0.267 |  0.799 |     0.000 |     0.061 |  0.184 |  0.551 |  0.004 |         0.303 |
+| Random Forest       | rr+wavelet    |      0.323 |  0.796 |     0.001 |     0.000 |  0.179 |  0.865 |  0.099 |         0.303 |
+| Gradient Boosting   | all           |      0.320 |  0.804 |     0.000 |     0.166 |  0.186 |  0.698 |  0.065 |         0.302 |
+| Random Forest       | rr+morphology |      0.278 |  0.764 |     0.001 |     0.131 |  0.170 |  0.583 |  0.017 |         0.300 |
+| Random Forest       | all           |      0.267 |  0.764 |     0.001 |     0.025 |  0.174 |  0.606 |  0.035 |         0.299 |
+| Logistic Regression | rr+wavelet    |      0.350 |  0.787 |     0.011 |     0.504 |  0.177 |  0.556 |  0.067 |         0.297 |
+| SVM (RBF)           | rr+amplitude  |      0.414 |  0.769 |     0.036 |     0.342 |  0.461 |  0.822 |  0.055 |         0.291 |
+| LDA                 | rr+wavelet    |      0.225 |  0.709 |     0.015 |     0.001 |  0.174 |  0.374 |  0.078 |         0.291 |
+| Logistic Regression | rr+morphology |      0.345 |  0.800 |     0.018 |     0.509 |  0.151 |  0.511 |  0.078 |         0.287 |
+| Random Forest       | rr+amplitude  |      0.300 |  0.725 |     0.001 |     0.021 |  0.169 |  0.821 |  0.067 |         0.284 |
+| Gradient Boosting   | rr+amplitude  |      0.284 |  0.727 |     0.001 |     0.000 |  0.172 |  0.775 |  0.028 |         0.281 |
+| LDA                 | rr+morphology |      0.266 |  0.689 |     0.015 |     0.341 |  0.119 |  0.361 |  0.072 |         0.261 |
+| LDA                 | rr+amplitude  |      0.334 |  0.715 |     0.015 |     0.255 |  0.126 |  0.789 |  0.103 |         0.258 |
+| SVM (RBF)           | rr+wavelet    |      0.358 |  0.786 |     0.003 |     0.220 |  0.344 |  0.737 |  0.056 |         0.256 |
+| SVM (RBF)           | rr+morphology |      0.339 |  0.752 |     0.000 |     0.276 |  0.460 |  0.488 |  0.058 |         0.242 |
+| SVM (RBF)           | all           |      0.352 |  0.791 |     0.000 |     0.291 |  0.347 |  0.634 |  0.048 |         0.239 |
+| Logistic Regression | all           |      0.370 |  0.756 |     0.003 |     0.511 |  0.119 |  0.753 |  0.078 |         0.232 |
+
+## 10. Atrial fibrillation and rhythm states
+
+Atrial fibrillation per 64-beat window from detected beats, trained on the MIT-BIH Atrial Fibrillation Database:
+
+| train   | test                                  |   records |   windows |   af_windows |    se |    sp |   ppv |   auroc |
+|:--------|:--------------------------------------|----------:|----------:|-------------:|------:|------:|------:|--------:|
+| afdb    | afdb (record-grouped CV)              |        23 |     36298 |        16244 | 0.905 | 0.931 | 0.914 |   0.952 |
+| afdb    | mitdb, all 44 records (never seen)    |        44 |      3109 |          343 | 0.930 | 0.787 | 0.351 |   0.876 |
+| afdb    | mitdb DS2, all beats                  |        21 |      1459 |          212 | 0.910 | 0.743 | 0.376 |   0.848 |
+| afdb    | mitdb DS2, ventricular beats left out |        21 |      1163 |          174 | 0.885 | 0.822 | 0.467 |   0.896 |
+
+Rhythm states per beat on DS2, against the cardiologists' rhythm annotations, from the default classifier's beat labels and from the reference beat labels:
+
+| state     | beat_labels   |   reference_beats |   flagged_beats |    se |   ppv |
+|:----------|:--------------|------------------:|----------------:|------:|------:|
+| bigeminy  | predicted     |              1906 |            1680 | 0.803 | 0.911 |
+| bigeminy  | reference     |              1906 |            2010 | 0.959 | 0.909 |
+| trigeminy | predicted     |               178 |             150 | 0.697 | 0.827 |
+| trigeminy | reference     |               178 |             237 | 0.994 | 0.747 |
+| vt        | predicted     |                69 |            3124 | 0.725 | 0.016 |
+| vt        | reference     |                69 |              55 | 0.797 | 1.000 |
+| svta      | predicted     |                66 |             119 | 0.151 | 0.084 |
+| svta      | reference     |                66 |              70 | 0.970 | 0.914 |
+| af        | predicted     |              6902 |           12742 | 0.898 | 0.486 |
+| af        | reference     |              6902 |           12742 | 0.898 | 0.486 |
 
 ## Reproducibility
 
-- CV-to-test rank agreement (Spearman ρ): Binary (Normal vs Abnormal) 0.62, AAMI 4-class (N, S, V, F) 0.65
+- CV-to-test rank agreement (Spearman ρ): Binary (Normal vs Abnormal) 0.58, AAMI 4-class (N, S, V, F) 0.65
 - All randomness is seeded (`SEED = 42` in `src/ecg_classification/config.py`).

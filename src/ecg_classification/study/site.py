@@ -20,7 +20,7 @@ from .experiments import read_table
 DOCS = Path("docs")
 REPO = "https://github.com/usmhic/ecg-classification"
 DB_NAMES = {"mitdb": "MIT-BIH Arrhythmia", "incartdb": "St Petersburg INCART",
-            "svdb": "MIT-BIH Supraventricular"}
+            "svdb": "MIT-BIH Supraventricular", "afdb (unaudited beats)": "MIT-BIH AF (rough check)"}
 TASK_NAMES = {"binary": "Normal vs Abnormal", "aami4": "AAMI 4-class"}
 
 
@@ -132,6 +132,47 @@ def interval_rows(df):
     return "\n".join(out)
 
 
+def conditions_html():
+    """Cards for bundle-branch block beats, atrial fibrillation and rhythm states."""
+    conditions, af, states = read_table("conditions"), read_table("af"), read_table("states")
+    parts = []
+    if not af.empty:
+        rows = "".join(f"<tr><td>{esc(r.test)}</td><td class=n>{r.se:.1%}</td>"
+                       f"<td class=n>{r.sp:.1%}</td><td class=n>{r.ppv:.1%}</td></tr>"
+                       for r in af.itertuples())
+        parts.append('<div class="card"><h3>Atrial fibrillation from the rhythm alone</h3>'
+                     '<p>64-beat windows from detected beats, trained on the MIT-BIH Atrial '
+                     'Fibrillation Database.</p><div class="scroll"><table><thead><tr>'
+                     '<th>Tested on</th><th>Sensitivity</th><th>Specificity</th><th>+P</th>'
+                     f'</tr></thead><tbody>{rows}</tbody></table></div></div>')
+    if not conditions.empty:
+        cv = conditions[conditions.stage == "cv"].sort_values("macro_f1", ascending=False).iloc[0]
+        te = conditions[(conditions.stage == "test") & (conditions.model == cv.model)
+                        & (conditions.feature_set == cv.feature_set)].iloc[0]
+        cls = [("Normal", "f1_n"), ("Left bundle-branch block", "f1_lbbb"),
+               ("Right bundle-branch block", "f1_rbbb"), ("S", "f1_s"), ("V", "f1_v"),
+               ("F", "f1_f")]
+        parts.append('<div class="card"><h3>Bundle-branch block beats</h3>'
+                     f'<p>Six classes on DS2, {esc(cv.model)} on <code>{esc(cv.feature_set)}</code> '
+                     f'(chosen by cross-validation on DS1). F1 per class; macro F1 '
+                     f'{te.macro_f1:.3f}.</p>' + bars([(n, te[k]) for n, k in cls], lo=0.0,
+                                                     fmt="{:.2f}") + '</div>')
+    if not states.empty:
+        names = {"bigeminy": "Ventricular bigeminy", "trigeminy": "Ventricular trigeminy",
+                 "vt": "Ventricular tachycardia", "svta": "Supraventricular tachyarrhythmia",
+                 "af": "Atrial fibrillation"}
+        rows = "".join(f"<tr><td>{esc(names[r.state])}</td><td class=n>{r.reference_beats:,}</td>"
+                       f"<td class=n>{r.se:.1%}</td><td class=n>{r.ppv:.1%}</td></tr>"
+                       for r in states[states.beat_labels == "predicted"].itertuples())
+        parts.append('<div class="card wide"><h3>Rhythm states on patients never seen</h3>'
+                     '<p>Share of the beats in each state found by the rules (sensitivity) and '
+                     'share of flagged beats that are right (+P), on the 21 DS2 patients.</p>'
+                     '<div class="scroll"><table><thead><tr><th>State</th><th>Beats</th>'
+                     f'<th>Sensitivity</th><th>+P</th></tr></thead><tbody>{rows}</tbody></table>'
+                     '</div></div>')
+    return "\n".join(parts)
+
+
 def results_html():
     detection, pipeline, board = read_table("detection"), read_table("pipeline"), read_table("leaderboard")
     parts = []
@@ -195,6 +236,7 @@ def make_site():
         strip_record=esc(strip["record"]),
         classes="".join(f"<li><b>{c}</b> {esc(DESCRIPTIONS[c])}</li>" for c in "NSVF"),
         results=results_html(),
+        conditions=conditions_html(),
         figures=figures_html(),
         methods=methods_rows(bib),
         references=reference_list(bib),

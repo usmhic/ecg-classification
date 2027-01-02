@@ -12,6 +12,7 @@ the same keys appear in the docstrings of the code.
 | Data | MIT-BIH Arrhythmia Database (48 half-hour two-lead recordings, 360 Hz) | `datasets.py` | [moody2001], [goldberger2000] |
 | Data | St Petersburg INCART 12-lead Arrhythmia Database | `datasets.py` | [incartdb], [goldberger2000] |
 | Data | MIT-BIH Supraventricular Arrhythmia Database | `datasets.py` | [greenwald1990], [goldberger2000] |
+| Data | MIT-BIH Atrial Fibrillation Database (25 ten-hour recordings with rhythm labels) | `datasets.RHYTHM_DATASETS` | [moody1983], [goldberger2000] |
 | Data | Inter-patient split DS1 / DS2 (record 202 moved to DS1, see below) | `datasets.DS1`, `datasets.DS2` | [dechazal2004] |
 | Data | Paced records excluded; beat symbols grouped into AAMI classes N, S, V, F, Q | `labels.py` | [aami-ec57], [dechazal2004] |
 | Preprocessing | Polyphase resampling to 360 Hz | `preprocessing.resample` | [virtanen2020] |
@@ -31,6 +32,10 @@ the same keys appear in the docstrings of the code.
 | Classifiers | Multilayer perceptron, trained with Adam | `models.make_model` | [hastie2009], [kingma2015] |
 | Classifiers | 1D CNN on the raw beat (batch normalisation, Adam) | `cnn.CNNClassifier` | [kiranyaz2016], [ioffe2015], [kingma2015] |
 | Classifiers | Class-balanced sample weights, at most 20,000 training beats per class | `models.fit`, `classifier.capped` | this work |
+| More conditions | Six beat classes: normal, left and right bundle-branch block, S, V, F | `labels.TASKS["bbb"]`, `study.experiments.run_conditions` | [huang2014] |
+| Rhythm | Atrial fibrillation from RR irregularity: normalised RMSSD, turning point ratio, Shannon entropy, on 64-beat windows | `af.py` | [dash2009]; combined by logistic regression (this work) |
+| Rhythm | Rhythm states from beat labels: bigeminy, trigeminy, ventricular and supraventricular runs, slow and fast heart rate, named as in the MIT-BIH rhythm annotations | `rhythm.beat_states` | [moody2001]; rules are this work |
+| Classifiers | Linear discriminants with equal class priors | `models.BalancedLDA` | [dechazal2004] |
 | Recording summary | Heart rate variability from normal-to-normal intervals: SDNN, RMSSD, pNN50 | `rhythm.hrv` | [taskforce1996] |
 | Recording summary | Runs of consecutive ectopic beats (single, pairs, 3 or more) | `rhythm.ectopic_runs` | this work |
 | Evaluation | Se, +P and F1 per class; macro F1 | `evaluation.metrics` | [aami-ec57], [dechazal2004] |
@@ -57,6 +62,9 @@ turns them into figures.
 | Training data sources | `sources` | `sources.csv` |
 | Final comparison with confidence intervals | `final` | `leaderboard.csv`, `final_model.csv` |
 | Beat detection and the full pipeline | `detection` | `detection.csv`, `pipeline.csv` |
+| Bundle-branch block beats | `conditions` | `conditions.csv` |
+| Atrial fibrillation and rhythm states | `rhythm` | `af.csv`, `states.csv` |
+| Website | `site` | `docs/index.html` |
 | All figures and tables | `report` | `results/REPORT.md`, `results/figures/` |
 
 ## Software

@@ -82,7 +82,7 @@ footer{font-size:14px;color:var(--soft);border-top:1px solid var(--line)}
 <header class="band hero"><div class="in">
 <div>
 <h1>Label every heartbeat of an ECG</h1>
-<p class="lead">A Python package that reads a single-lead ECG, finds each beat and gives it an AAMI class. Every step is tied to the paper it comes from, and every result is measured on patients the model has never seen.</p>
+<p class="lead">A Python package that reads a single-lead ECG, finds each beat and gives it a class, then describes the rhythm: atrial fibrillation, bigeminy, ventricular runs and more. Every step is tied to the paper it comes from, and every result is measured on patients the model has never seen.</p>
 <ul class="classes">$classes</ul>
 <div class="cmd"><pre id="install">pip install -e .</pre><button type="button" data-copy="install">Copy</button></div>
 </div>
@@ -101,7 +101,7 @@ footer{font-size:14px;color:var(--soft);border-top:1px solid var(--line)}
 <div class="step"><h3>Cut beats</h3><p>0.2 s before to 0.4 s after each R peak, plus RR intervals.</p><code>beats.py</code></div>
 <div class="step"><h3>Describe</h3><p>RR, amplitude, down-sampled waveform, Daubechies-4 wavelets.</p><code>features.py</code></div>
 <div class="step"><h3>Classify</h3><p>Nine models, from logistic regression to a 1D CNN.</p><code>models.py</code></div>
-<div class="step"><h3>Summarise</h3><p>Beats per class, heart rate variability, runs of ectopic beats.</p><code>rhythm.py</code></div>
+<div class="step"><h3>Read the rhythm</h3><p>Atrial fibrillation from RR irregularity; bigeminy, trigeminy, runs, heart rate.</p><code>af.py, rhythm.py</code></div>
 </div>
 </div></section>
 
@@ -121,7 +121,7 @@ clf = train_default("aami4")
 result = clf.classify(signal, fs=250)
 print(result)
 result.to_csv("beats.csv")</pre><button type="button" data-copy="py">Copy</button></div>
-<p style="margin-top:12px">Any single-lead signal in mV at any sampling rate. <code>result.summary()</code> gives the counts, heart rate variability and ectopic runs as a dictionary.</p></div>
+<p style="margin-top:12px">Any single-lead signal in mV at any sampling rate. <code>result.summary()</code> gives the counts, heart rate variability, ectopic runs and rhythm states as a dictionary. <code>train_default("bbb")</code> adds left and right bundle-branch block classes.</p></div>
 </div>
 </div></section>
 
@@ -133,6 +133,11 @@ $results
 </div>
 <div class="figs">
 $figures
+</div>
+<h2 style="margin-top:40px">More conditions</h2>
+<p>Beyond the four AAMI classes: bundle-branch block beats, atrial fibrillation, and rhythm states built from the beat labels.</p>
+<div class="cards">
+$conditions
 </div>
 <p style="margin-top:16px">All tables and figures: <a href="$repo/blob/main/results/REPORT.md">results/REPORT.md</a>.</p>
 </div></section>

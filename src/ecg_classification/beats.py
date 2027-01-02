@@ -27,6 +27,7 @@ class Beats:
     local_rr: np.ndarray  # mean of the last LOCAL_RR_BEATS RR intervals
     avg_rr: np.ndarray    # median RR interval of the whole recording
     aami: np.ndarray      # AAMI class N, S, V, F or Q ("" when unknown)
+    symbol: np.ndarray    # annotation symbol, e.g. N, L, R, A, V ("" when unknown)
     record: np.ndarray    # "<db>/<record id>", used to group beats by patient
     position: np.ndarray  # R-peak sample index in the preprocessed signal (FS Hz)
 
@@ -62,9 +63,10 @@ def segment(signal, positions, symbols=None, record="", fs=FS):
     idx, pos, local_rr = idx[inside], pos[inside], local_rr[inside]
 
     if symbols is None:
-        aami = np.full(len(idx), "", dtype="<U1")
+        symbol = aami = np.full(len(idx), "", dtype="<U1")
     else:
-        aami = np.array([AAMI[s] for s in np.asarray(symbols)[idx]], dtype="<U1")
+        symbol = np.asarray(symbols)[idx].astype("<U1")
+        aami = np.array([AAMI[s] for s in symbol], dtype="<U1")
     return Beats(
         wave=signal[pos[:, None] + np.arange(-before, after)].astype(np.float32),
         pre_rr=rr[idx - 1],
@@ -72,6 +74,7 @@ def segment(signal, positions, symbols=None, record="", fs=FS):
         local_rr=local_rr,
         avg_rr=np.full(len(idx), np.median(rr) if len(rr) else np.nan),
         aami=aami,
+        symbol=symbol,
         record=np.full(len(idx), record),
         position=pos,
     )

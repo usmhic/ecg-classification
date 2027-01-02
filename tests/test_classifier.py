@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
-
 from conftest import synthetic_ecg
+
 from ecg_classification import BeatClassifier, segment
 from ecg_classification.beats import Beats
 from ecg_classification.cli import main
@@ -45,7 +45,7 @@ def test_save_load_and_cli_predict(clf, tmp_path):
     main(["predict", str(tmp_path / "ecg.npy"), "--model", str(path), "--fs", "250",
           "--out", str(tmp_path / "beats.csv")])
     rows = (tmp_path / "beats.csv").read_text().splitlines()
-    assert rows[0] == "time_s,rr_s,label" and len(rows) > 30
+    assert rows[0] == "time_s,rr_s,label,af_probability" and len(rows) > 30
 
 
 def test_cnn_trains_when_torch_is_installed():
