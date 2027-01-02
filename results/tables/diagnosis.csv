@@ -1,0 +1,51 @@
+group,code,description,train,test,auroc,ci_low,ci_high
+superclass,CD,conduction disturbance,3907,496,0.9174,0.9042,0.9308
+superclass,HYP,hypertrophy,2119,262,0.9106,0.8927,0.9322
+superclass,MI,myocardial infarction,4379,550,0.9339,0.9216,0.9441
+superclass,NORM,normal ECG,7596,963,0.9486,0.9401,0.9571
+superclass,STTC,ST/T change,4186,521,0.9347,0.9239,0.9445
+subclass,AMI,anterior myocardial infarction,2466,306,0.9673,0.9589,0.9745
+subclass,CLBBB,complete left bundle branch block,428,54,0.9976,0.9955,0.9991
+subclass,CRBBB,complete right bundle branch block,432,54,0.9978,0.9959,0.9992
+subclass,ILBBB,incomplete left bundle branch block,62,8,0.9140,0.7900,0.9805
+subclass,IMI,inferior myocardial infarction,2618,327,0.9472,0.9357,0.9575
+subclass,IRBBB,incomplete right bundle branch block,894,112,0.9750,0.9647,0.9823
+subclass,ISCA,ischemia in anterior leads,756,93,0.9397,0.9260,0.9553
+subclass,ISCI,ischemia in inferior leads,318,40,0.9337,0.9057,0.9587
+subclass,ISC_,non-specific ischemic,1019,128,0.9563,0.9359,0.9723
+subclass,IVCD,non-specific intraventricular conduction disturbance (block),630,79,0.7658,0.6988,0.8244
+subclass,LAFB/LPFB,left anterior or posterior fascicular block,1437,179,0.9833,0.9774,0.9876
+subclass,LAO/LAE,left atrial overload/enlargement,341,42,0.8486,0.8049,0.8999
+subclass,LMI,lateral myocardial infarction,161,20,0.8958,0.8154,0.9572
+subclass,LVH,left ventricular hypertrophy,1708,214,0.9548,0.9442,0.9665
+subclass,NORM,normal ECG,7596,963,0.9486,0.9401,0.9571
+subclass,NST_,non-specific ST changes,615,77,0.8288,0.7879,0.8605
+subclass,RAO/RAE,right atrial overload/enlargement,79,10,0.9820,0.9619,0.9972
+subclass,RVH,right ventricular hypertrophy,102,12,0.9685,0.9506,0.9845
+subclass,STTC,ST/T change,1792,222,0.9049,0.8885,0.9199
+subclass,WPW,Wolf-Parkinson-White syndrome,64,8,0.9028,0.7930,0.9830
+subclass,_AVB,"AV block (first, second or third degree)",658,82,0.9419,0.9280,0.9581
+form,ABQRS,abnormal QRS,2683,322,0.8221,0.7948,0.8503
+form,DIG,digitalis-effect,145,18,0.9313,0.8915,0.9580
+form,INVT,inverted T-waves,235,29,0.9380,0.9156,0.9586
+form,LNGQT,long QT-interval,94,11,0.8482,0.7146,0.9430
+form,LOWT,low amplitude T-waves,350,44,0.9075,0.8767,0.9308
+form,LPR,prolonged PR interval,272,34,0.9430,0.9202,0.9600
+form,LVOLT,low QRS voltages in the frontal and horizontal leads,145,18,0.9194,0.8486,0.9667
+form,NDT,non-diagnostic T abnormalities,1461,182,0.9270,0.9116,0.9423
+form,NST_,non-specific ST changes,615,77,0.8288,0.7879,0.8605
+form,NT_,non-specific T-wave changes,340,42,0.8985,0.8363,0.9466
+form,PAC,atrial premature complex,318,40,0.9630,0.9486,0.9744
+form,PVC,ventricular premature complex,915,114,0.9860,0.9804,0.9903
+form,QWAVE,Q waves present,438,55,0.8402,0.7929,0.8799
+form,STD_,non-specific ST depression,807,101,0.8745,0.8476,0.9006
+form,VCLVH,voltage criteria (QRS) for left ventricular hypertrophy,701,87,0.9315,0.9080,0.9511
+rhythm,AFIB,atrial fibrillation,1211,152,0.9847,0.9663,0.9951
+rhythm,AFLT,atrial flutter,59,7,0.7985,0.5368,1.0000
+rhythm,BIGU,"bigeminal pattern (unknown origin, SV or Ventricular)",66,8,0.9211,0.7808,0.9960
+rhythm,PACE,normal functioning artificial pacemaker,237,28,0.9792,0.9557,0.9950
+rhythm,SARRH,sinus arrhythmia,618,77,0.9555,0.9415,0.9680
+rhythm,SBRAD,sinus bradycardia,509,64,0.9587,0.9359,0.9764
+rhythm,SR,sinus rhythm,13404,1674,0.9165,0.9018,0.9348
+rhythm,STACH,sinus tachycardia,661,82,0.9945,0.9914,0.9970
+rhythm,SVARR,supraventricular arrhythmia,128,14,0.8619,0.6950,0.9732

@@ -10,3 +10,9 @@ data/
 # Files the v0 notebook writes when it is run
 mitdb_data/
 outputs/
+
+# Packaging
+*.egg-info/
+build/
+dist/
+*.joblib

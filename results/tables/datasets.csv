@@ -1,0 +1,4 @@
+database,name,records,native_fs_hz,leads,lead_used,N,S,V,F,Q,beats,abnormal_%
+mitdb,MIT-BIH Arrhythmia,44,360,2,MLII,90042,2779,7007,802,15,100645,10.5217
+incartdb,St Petersburg INCART 12-lead,75,257,12,II,153542,1990,20000,219,6,175757,12.6366
+svdb,MIT-BIH Supraventricular,78,128,2,ECG1,162194,12194,9937,23,79,184427,12.0175

@@ -1,0 +1,4 @@
+train,test,records,windows,af_windows,se,sp,ppv,auroc
+afdb,afdb (record-grouped CV),23,18131,8143,0.9495,0.9532,0.9430,0.9738
+afdb,"mitdb DS2, all beats",21,713,105,1.0000,0.8289,0.5024,0.9242
+afdb,"mitdb DS2, ventricular beats left out",21,606,84,1.0000,0.8966,0.6087,0.9580
